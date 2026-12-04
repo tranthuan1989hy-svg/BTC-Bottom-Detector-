@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b1220">
+<meta name="description" content="BTC Săn Đáy - theo dõi BTC/USDT trên OKX, phân tích 1H và 4H.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>BTC Săn Đáy</title>
+<style>
+:root{color-scheme:dark;--bg:#08111f;--panel:#111d2e;--line:#26364c;--muted:#9aabc1;--txt:#edf4ff;--green:#20c997;--red:#ff6577;--yellow:#f5c451;--blue:#65a8ff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#0c1b30,#070d18 60%);color:var(--txt);font:15px system-ui,-apple-system,Segoe UI,sans-serif}
+header{padding:22px 18px 14px;position:sticky;top:0;background:#08111fee;backdrop-filter:blur(12px);z-index:2;border-bottom:1px solid var(--line)}
+.brand{font-size:12px;letter-spacing:2px;color:var(--blue);font-weight:800}.headrow{display:flex;align-items:center;justify-content:space-between;gap:10px}h1{font-size:23px;margin:4px 0}.muted{color:var(--muted)}main{max-width:760px;margin:auto;padding:14px 14px 40px}.card{background:linear-gradient(145deg,#142238,#101a2a);border:1px solid var(--line);border-radius:17px;padding:16px;margin:12px 0;box-shadow:0 8px 24px #0002}.price{font-size:32px;font-weight:800;letter-spacing:-1px}.pill{border-radius:99px;padding:6px 10px;font-size:12px;font-weight:800;background:#24364e;color:#cfe2ff}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:#0c1727;border:1px solid #22334a;border-radius:12px;padding:12px}.metric strong{display:block;font-size:20px;margin-top:5px}.metric small,.label{color:var(--muted);font-size:12px}.section{font-size:16px;margin:0 0 12px}.bar{height:7px;border-radius:8px;background:#27384d;overflow:hidden;margin-top:9px}.bar i{display:block;height:100%;background:var(--blue)}button{border:0;border-radius:12px;padding:12px 15px;background:#2878db;color:white;font-weight:750;font-size:14px}button.secondary{background:#25364c;color:#e5efff}button:disabled{opacity:.5}.actions{display:flex;gap:8px;flex-wrap:wrap}.signal{font-size:20px;font-weight:850}.good{color:var(--green)}.bad{color:var(--red)}.warn{color:var(--yellow)}.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #243349}.row:last-child{border:0}.note{font-size:12px;line-height:1.5;color:var(--muted)}footer{text-align:center;padding:18px;color:var(--muted);font-size:11px}
+@media(min-width:600px){main{padding:20px}.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header><div class="headrow"><div><div class="brand">BTC BOTTOM DETECTOR</div><h1>BTC Săn Đáy</h1></div><span class="pill" id="status">Đang kết nối…</span></div></header>
+<main>
+<section class="card"><div class="label">BTC / USDT · OKX Spot</div><div class="headrow"><div class="price" id="price">--</div><span class="pill" id="change">24H --</span></div><div class="note" id="updated">Chưa có dữ liệu</div></section>
+<section class="card"><h2 class="section">Tín hiệu tổng hợp</h2><div class="signal warn" id="signal">ĐANG PHÂN TÍCH</div><p class="note" id="signalText">Đang tải dữ liệu nến 1H và 4H…</p><div class="bar"><i id="scoreBar" style="width:0%"></i></div><div class="row"><span>Điểm tín hiệu</span><b id="score">--/100</b></div><div class="row"><span>Điều kiện xác nhận</span><b id="checks">--</b></div></section>
+<section class="card"><h2 class="section">Phân tích khung 1H</h2><div class="grid">
+<div class="metric"><small>RSI 14</small><strong id="rsi1">--</strong></div><div class="metric"><small>MACD histogram</small><strong id="macd1">--</strong></div><div class="metric"><small>Volume / TB20</small><strong id="vol1">--</strong></div><div class="metric"><small>Nến rút chân</small><strong id="wick1">--</strong></div></div></section>
+<section class="card"><h2 class="section">Xu hướng khung 4H</h2><div class="grid">
+<div class="metric"><small>RSI 14</small><strong id="rsi4">--</strong></div><div class="metric"><small>MACD histogram</small><strong id="macd4">--</strong></div><div class="metric"><small>EMA 20 / 50</small><strong id="ema4">--</strong></div><div class="metric"><small>Cấu trúc giá</small><strong id="structure">--</strong></div></div></section>
+<section class="card"><h2 class="section">Dữ liệu phái sinh</h2><div class="row"><span>Funding BTC-USDT-SWAP</span><b id="funding">--</b></div><div class="row"><span>Open Interest</span><b id="oi">--</b></div><p class="note">Dữ liệu phái sinh chỉ là tham khảo; OI tăng không tự động đồng nghĩa lực mua tăng.</p></section>
+<section class="card"><h2 class="section">Kế hoạch quản trị rủi ro</h2><div class="row"><span>Vốn tham chiếu</span><b>1.000 USDT</b></div><div class="row"><span>Rủi ro tối đa / ý tưởng</span><b>20 USDT (2%)</b></div><div class="row"><span>Đòn bẩy định hướng</span><b>Không quá 2x</b></div><div class="row"><span>Chế độ</span><b>Isolated · Không tự đặt lệnh</b></div><p class="note">Đây là giới hạn tham chiếu đã chọn, không phải khuyến nghị vào lệnh. Cần tự xác định điểm vô hiệu hóa và khối lượng trước khi giao dịch.</p></section>
+<section class="card"><h2 class="section">Cảnh báo</h2><div class="actions"><button id="notify">Bật thông báo</button><button class="secondary" id="refresh">Cập nhật ngay</button></div><p class="note" id="notifyState">Thông báo chỉ hoạt động khi ứng dụng đang mở ở phiên bản hiện tại. Chưa có máy chủ gửi push khi đóng ứng dụng.</p><div id="alerts" class="note">Chưa có cảnh báo.</div></section>
+<section class="card"><h2 class="section">Giải thích chỉ báo</h2><p class="note">LONG WATCH: có một số dấu hiệu hồi phục, cần chờ xác nhận. LONG CONFIRMED: nhiều điều kiện kỹ thuật đồng thuận nhưng không đảm bảo giá sẽ tăng. INVALIDATION: cấu trúc theo dõi bị phá vỡ. TAKE PROFIT: chỉ là nhắc rà soát kế hoạch chốt lời, không phải lệnh tự động.</p><p class="note">Phiên bản đầu chưa tính phân kỳ RSI/MACD, CVD thực từ luồng giao dịch và chưa vẽ vùng hỗ trợ/kháng cự tự động. Các mục này không được giả lập thành dữ liệu thật.</p></section>
+<footer>BTC Săn Đáy · Dữ liệu công khai OKX · Không phải lời khuyên đầu tư</footer>
+</main><script src="./app.js"></script></body></html>
