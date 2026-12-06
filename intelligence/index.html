@@ -18,6 +18,21 @@
 <div class="chips" id="suggestions"><button class="chip" data-q="BTC">BTC</button><button class="chip" data-q="CEO">CEO</button><button class="chip" data-q="NVDA">NVDA</button><button class="chip" data-q="Giá vàng thế giới">Giá vàng</button><button class="chip" data-q="Lãi suất Fed">Lãi suất Fed</button><button class="chip" data-q="Trí tuệ nhân tạo">AI</button></div>
 <div class="hint" style="margin-top:12px">Tự nhận diện lĩnh vực: <b id="detected">Chưa có truy vấn</b></div>
 </section>
+<section class="card voice-card" id="voicePanel">
+ <div class="voice-label"><b>🔊 Trợ lý giọng nói</b><span class="badge">Tiếng Việt</span></div>
+ <p class="hint">Nghe tóm tắt tra cứu, tin tức và phân tích BTC. Bạn cũng có thể bật micro để ra lệnh bằng giọng nói.</p>
+ <div class="voice-actions">
+  <button id="speakBtn" class="voice-main">▶ Đọc nội dung</button>
+  <button id="pauseBtn" class="secondary">⏸ Tạm dừng</button>
+  <button id="resumeBtn" class="secondary">⏵ Tiếp tục</button>
+  <button id="stopBtn" class="secondary">■ Dừng đọc</button>
+ </div>
+ <div class="voice-actions"><button id="listenBtn" class="secondary">🎙 Lệnh giọng nói</button></div>
+ <div class="voice-status" id="voiceStatus" aria-live="polite">Sẵn sàng. Hãy tra cứu trước rồi nhấn “Đọc nội dung”.</div>
+ <label class="tiny" for="voiceRate">Tốc độ đọc: <b id="voiceRateText">1×</b></label>
+ <input class="voice-speed" id="voiceRate" type="range" min="0.75" max="1.35" step="0.05" value="1">
+ <p class="hint">Thử nói: “đọc tin”, “tạm dừng”, “tiếp tục”, “dừng đọc”, “tra cứu Bitcoin”, “đọc chậm”. Micro chỉ nghe khi bạn chủ động bật; không nghe nền khi màn hình khóa.</p>
+</section>
 <div class="tabs"><button class="tab active" data-tab="results">Kết quả</button><button class="tab" data-tab="watch">Theo dõi</button><button class="tab" data-tab="history">Lịch sử</button><button class="tab" data-tab="about">Nguồn & độ tin cậy</button></div>
 <section id="resultsView">
 <div class="card"><div class="head"><b>Tóm tắt tra cứu</b><span class="status" id="state">Chưa tìm kiếm</span></div><p id="summary" class="hint">Kết quả sẽ được tổng hợp từ các nguồn công khai. Hệ thống hiển thị riêng dữ kiện, nguồn và giới hạn dữ liệu; không tự bịa số liệu khi không truy cập được.</p><div class="grid" id="facts"></div></div>
