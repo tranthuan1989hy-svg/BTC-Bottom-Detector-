@@ -153,8 +153,16 @@ function analyzeBtcCandles(a,label){
  if(upperWick)reasons.push("Râu trên dài: có lực bán/chốt lời khi giá hồi lên");
  if(volRatio>1.8&&last.c<last.o)reasons.push("Volume bán tăng mạnh: chưa thể kết luận lực bán đã cạn");
  reasons.push(trend);
+ const priorResistance=Math.max(...a.slice(-21,-1).map(x=>x.h));
+ const breakout=last.c>priorResistance&&last.c>last.o&&volRatio>=1.3&&e9>e21;
+ const weakClues=[bodyShrink,lowerWick,sellWeak,volumeDrying,bullishDiv,nearSupport].filter(Boolean).length;
+ const warningLevel=breakout?3:(accumulation&&absorption)?2:(weakClues>=2?1:0);
+ const warningTitle=warningLevel===3?"XÁC NHẬN SƠ BỘ":warningLevel===2?"CẢNH BÁO TÍCH LŨY":warningLevel===1?"THEO DÕI":"CHƯA CÓ CẢNH BÁO";
+ const warningText=warningLevel===3?"Nến đã đóng phá kháng cự 20 nến, nến tăng, volume ≥1,3× TB20 và EMA9 > EMA21.":warningLevel===2?"Đồng thời xuất hiện đặc điểm tích lũy và hấp thụ lực bán trong vùng 12 nến.":warningLevel===1?"Có "+weakClues+" dấu hiệu suy yếu lực bán/chững đà; cần chờ tín hiệu mạnh hơn.":"Chưa đủ cụm dấu hiệu để phát cảnh báo.";
+ if(warningLevel>0)reasons.unshift("Cấp cảnh báo "+warningLevel+"/3 – "+warningTitle+": "+warningText);
+ if(breakout)reasons.push("Giá đóng cửa vượt kháng cự tham chiếu "+priorResistance.toLocaleString("en-US")+" với volume xác nhận.");
  const labelSignal=score>=5?"Cụm dấu hiệu đảo chiều đáng chú ý":score>=3?"Có dấu hiệu chững/đỡ giá":"Chưa thấy cụm dấu hiệu tạo đáy rõ";
- return {label,score,labelSignal,reasons,price:last.c,volRatio,support,rsi,trend,bullishDiv,bodyShrink,lowerWick,upperWick,sellWeak,nearSupport,accumulation,absorption,rangeContract,volumeDrying,rejectionCount,retests,zoneRangePct};
+ return {label,score,labelSignal,reasons,price:last.c,volRatio,support,rsi,trend,bullishDiv,bodyShrink,lowerWick,upperWick,sellWeak,nearSupport,accumulation,absorption,rangeContract,volumeDrying,rejectionCount,retests,zoneRangePct,priorResistance,breakout,warningLevel,warningTitle,warningText,weakClues};
 }
 async function renderBtcAnalysis(){
  const el=$("btcAnalysis");if(!el)return;
@@ -162,6 +170,10 @@ async function renderBtcAnalysis(){
  const [h1,h4]=await Promise.allSettled([fetchBtcCandles("1H"),fetchBtcCandles("4H")]);
  const items=[h1.status==="fulfilled"?analyzeBtcCandles(h1.value,"1H"):null,h4.status==="fulfilled"?analyzeBtcCandles(h4.value,"4H"):null];
  const cards=items.map((x,i)=>{if(!x)return '<div class="metric"><b>'+(i?"4H":"1H")+'</b><small>Không tải được dữ liệu nến.</small></div>';if(x.error)return '<div class="metric"><b>'+x.label+'</b><small>'+esc(x.error)+'</small></div>';return '<div class="metric"><small>Khung '+x.label+'</small><b>'+esc(x.labelSignal)+'</b><small>Điểm dấu hiệu: '+x.score+' · RSI: '+(x.rsi===null?"N/A":x.rsi.toFixed(1))+' · Volume: '+x.volRatio.toFixed(2)+'× TB20</small><small>Giá đóng: '+x.price.toLocaleString("en-US")+' · Đáy 20 nến: '+x.support.toLocaleString("en-US")+'<br>'+esc(x.trend)+(x.bullishDiv?" · Phân kỳ RSI tăng":"")+(x.accumulation?" · Có đặc điểm tích lũy":"")+(x.absorption?" · Có dấu hiệu hấp thụ bán":"")+'</small></div>'}).join("");
- const details=items.filter(x=>x&&!x.error).map(x=>'<div class="result"><b>'+x.label+' · Dấu hiệu quan sát</b><ul>'+((x.reasons.length?x.reasons:["Chưa phát hiện dấu hiệu nổi bật."]).map(t=>'<li>'+esc(t)+'</li>').join(""))+'</ul></div>').join("");
- el.innerHTML='<div class="grid">'+cards+'</div>'+details+'<p class="hint">Điểm trên là bộ lọc quy tắc quan sát, không phải xác suất đảo chiều và không tự tạo lệnh mua/bán. Nến chưa đóng bị loại khỏi phép tính. Tích lũy và hấp thụ là dấu hiệu suy luận từ OHLCV, không thể nhìn thấy trực tiếp lệnh chờ hoặc dòng tiền tổ chức. Cần xác nhận thêm cấu trúc xu hướng, vùng giá và dữ liệu phái sinh trước khi kết luận.</p>';
+ const valid=items.filter(x=>x&&!x.error);
+ const bothStrong=valid.length===2&&valid.every(x=>x.warningLevel>=2);
+ const crossText=bothStrong?"1H và 4H cùng có cảnh báo mức 2 trở lên: tín hiệu đa khung đang đồng thuận.":valid.some(x=>x.warningLevel>=2)?"Có cảnh báo ở ít nhất một khung; cần chờ khung còn lại đồng thuận.":valid.some(x=>x.warningLevel===1)?"Mới có dấu hiệu theo dõi; chưa có xác nhận tích lũy/hấp thụ.":"Chưa có cảnh báo đáng kể trên hai khung.";
+ const cross='<div class="result"><b>Đánh giá đồng thuận 1H – 4H</b><p>'+esc(crossText)+'</p></div>';
+ const details=items.filter(x=>x&&!x.error).map(x=>'<div class="result"><b>'+x.label+' · Cấp '+x.warningLevel+'/3: '+esc(x.warningTitle)+'</b><p>'+esc(x.warningText)+'</p><p class="meta">Kháng cự 20 nến: '+x.priorResistance.toLocaleString("en-US")+' · '+(x.breakout?"Đã phá cản theo điều kiện bộ lọc":"Chưa phá cản xác nhận")+'</p><ul>'+((x.reasons.length?x.reasons:["Chưa phát hiện dấu hiệu nổi bật."]).map(t=>'<li>'+esc(t)+'</li>').join(""))+'</ul></div>').join("");
+ el.innerHTML='<div class="grid">'+cards+'</div>'+cross+details+'<p class="hint">Ba cấp cảnh báo là bộ lọc quy tắc: (1) tối thiểu hai dấu hiệu suy yếu lực bán; (2) đồng thời có đặc điểm tích lũy và hấp thụ; (3) nến đóng phá kháng cự kèm volume và EMA xác nhận. Đây không phải xác suất đảo chiều hay xác nhận chắc chắn đáy. Nến chưa đóng bị loại; dữ liệu OHLCV không cho thấy trực tiếp lệnh chờ hoặc dòng tiền tổ chức. Cảnh báo hiện chỉ hiển thị khi mở/tra cứu BTC trong ứng dụng, chưa gửi thông báo nền khi ứng dụng đóng.</p>';
 }
