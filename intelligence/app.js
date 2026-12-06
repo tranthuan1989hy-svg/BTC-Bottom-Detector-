@@ -188,7 +188,7 @@ function saveAndEvaluateSignals(items,marketPrice){
  const key="btcSignalJournal";let log=store.get(key,[]);const now=Date.now();
  for(const item of items){if(!item||item.error||item.warningLevel<1)continue;
   const sigId=item.label+"-"+item.candleTs+"-"+item.warningLevel;
-  if(!log.some(x=>x.id===sigId))log.unshift({id:sigId,tf:item.label,level:item.warningLevel,title:item.warningTitle,at:item.candleTs||now,price:item.price,checks:{}});
+  if(!log.some(x=>x.id===sigId))log.unshift({id:sigId,tf:item.label,level:item.warningLevel,title:item.warningTitle,at:now,candleTs:item.candleTs,price:item.price,checks:{}});
  }
  if(Number.isFinite(marketPrice)&&marketPrice>0){
   for(const entry of log){const age=(now-entry.at)/3600000;
