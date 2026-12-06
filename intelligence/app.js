@@ -42,3 +42,35 @@ $("resumeBtn").addEventListener("click",()=>{if(speechSupported()&&window.speech
 $("stopBtn").addEventListener("click",()=>{if(speechSupported())window.speechSynthesis.cancel();isSpeaking=false;speechQueue=[];speechIndex=0;setVoiceStatus("Đã dừng đọc.")});
 $("voiceRate").addEventListener("input",()=>{$("voiceRateText").textContent=Number($("voiceRate").value).toFixed(2).replace(/0$/,"")+"×"});
 if(speechSupported()){window.speechSynthesis.onvoiceschanged=()=>{};window.speechSynthesis.getVoices()}
+
+/* Optional voice commands: user-initiated microphone only; no background wake-word listening. */
+let voiceRecognition=null,voiceListening=false;
+function commandStatus(s){setVoiceStatus(s)}
+function stopVoiceRecognition(){if(voiceRecognition){try{voiceRecognition.stop()}catch(e){}}voiceListening=false;$("listenBtn").textContent="🎙 Lệnh giọng nói"}
+function handleVoiceCommand(raw){
+ const t=raw.toLowerCase().normalize("NFC").trim();
+ commandStatus('Đã nghe: "'+raw+'"');
+ if(/tạm dừng|dừng đọc một chút|pause/.test(t)){if(speechSupported())window.speechSynthesis.pause();commandStatus("Đã tạm dừng đọc.");return}
+ if(/tiếp tục|đọc tiếp|resume/.test(t)){if(speechSupported()&&window.speechSynthesis.paused)window.speechSynthesis.resume();else if(speechIndex<speechQueue.length)speakNext();commandStatus("Đang tiếp tục.");return}
+ if(/^dừng$|dừng đọc|ngừng đọc|stop/.test(t)){if(speechSupported())window.speechSynthesis.cancel();speechQueue=[];speechIndex=0;commandStatus("Đã dừng đọc.");return}
+ if(/đọc tin|đọc nội dung|bắt đầu đọc|đọc kết quả/.test(t)){ $("speakBtn").click();return}
+ if(/tìm kiếm|tra cứu|tìm thông tin|tìm về/.test(t)){
+  const q=raw.replace(/^(hãy\s*)?(tìm kiếm|tra cứu|tìm thông tin|tìm về)\s*/i,"").trim();
+  if(q){search(q).then(()=>{setTimeout(()=>$("speakBtn").click(),350)});return}
+ }
+ if(/đọc chậm/.test(t)){$("voiceRate").value=Math.max(.75,Number($("voiceRate").value)-.15);$("voiceRate").dispatchEvent(new Event("input"));commandStatus("Đã giảm tốc độ đọc.");return}
+ if(/đọc nhanh/.test(t)){$("voiceRate").value=Math.min(1.35,Number($("voiceRate").value)+.15);$("voiceRate").dispatchEvent(new Event("input"));commandStatus("Đã tăng tốc độ đọc.");return}
+ commandStatus("Chưa hiểu lệnh. Hãy nói: đọc tin, tạm dừng, tiếp tục, dừng hoặc tra cứu BTC.");
+}
+$("listenBtn").addEventListener("click",()=>{
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){commandStatus("Thiết bị/trình duyệt chưa hỗ trợ nhận dạng giọng nói. Hãy thử Chrome Android và cấp quyền micro.");return}
+ if(voiceListening){stopVoiceRecognition();commandStatus("Đã tắt micro.");return}
+ voiceRecognition=new SR();voiceRecognition.lang="vi-VN";voiceRecognition.continuous=true;voiceRecognition.interimResults=false;
+ voiceRecognition.onstart=()=>{voiceListening=true;$("listenBtn").textContent="🔴 Tắt micro";commandStatus("Đang nghe lệnh tiếng Việt. Nói một lệnh ngắn.")};
+ voiceRecognition.onresult=e=>{const result=e.results[e.results.length-1];if(result.isFinal&&result[0]?.transcript)handleVoiceCommand(result[0].transcript)};
+ voiceRecognition.onerror=e=>{commandStatus("Lỗi micro/nhận dạng: "+e.error+". Kiểm tra quyền micro và kết nối mạng.");stopVoiceRecognition()};
+ voiceRecognition.onend=()=>{voiceListening=false;$("listenBtn").textContent="🎙 Lệnh giọng nói"};
+ try{voiceRecognition.start()}catch(e){commandStatus("Không thể bật micro: "+e.message)}
+});
+if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
