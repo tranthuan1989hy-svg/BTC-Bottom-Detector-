@@ -181,18 +181,44 @@ function analyzeBtcCandles(a,label){
  if(capitulation)reasons.push("Có đặc điểm bán tháo kèm rút chân và hồi khỏi đáy nến; cần chờ nến sau xác nhận.");
  if(breakout)reasons.push("Giá đóng cửa vượt kháng cự tham chiếu "+priorResistance.toLocaleString("en-US")+" với thân nến/volume xác nhận.");
  const labelSignal=score>=5?"Cụm dấu hiệu đảo chiều đáng chú ý":score>=3?"Có dấu hiệu chững/đỡ giá":"Chưa thấy cụm dấu hiệu tạo đáy rõ";
- return {label,score,labelSignal,reasons,price:last.c,volRatio,support,rsi,trend,bullishDiv,bodyShrink,lowerWick,upperWick,sellWeak,nearSupport,accumulation,absorption,rangeContract,volumeDrying,rejectionCount,retests,zoneRangePct,priorResistance,breakout,warningLevel,warningTitle,warningText,weakClues,sellingPressureRising,sellEfficiencyFalling,failedBreakdown,capitulation,fallingKnife,closePos};
+ return {label,score,labelSignal,reasons,price:last.c,candleTs:last.ts,volRatio,support,rsi,trend,bullishDiv,bodyShrink,lowerWick,upperWick,sellWeak,nearSupport,accumulation,absorption,rangeContract,volumeDrying,rejectionCount,retests,zoneRangePct,priorResistance,breakout,warningLevel,warningTitle,warningText,weakClues,sellingPressureRising,sellEfficiencyFalling,failedBreakdown,capitulation,fallingKnife,closePos};
 }
+
+function saveAndEvaluateSignals(items,marketPrice){
+ const key="btcSignalJournal";let log=store.get(key,[]);const now=Date.now();
+ for(const item of items){if(!item||item.error||item.warningLevel<1)continue;
+  const sigId=item.label+"-"+item.candleTs+"-"+item.warningLevel;
+  if(!log.some(x=>x.id===sigId))log.unshift({id:sigId,tf:item.label,level:item.warningLevel,title:item.warningTitle,at:item.candleTs||now,price:item.price,checks:{}});
+ }
+ if(Number.isFinite(marketPrice)&&marketPrice>0){
+  for(const entry of log){const age=(now-entry.at)/3600000;
+   for(const h of [3,6,12,24])if(age>=h&&!entry.checks[h]){
+    const change=(marketPrice/entry.price-1)*100;
+    entry.checks[h]={price:marketPrice,change,at:now,result:change>=.5?"Thuận lợi":change<=-.5?"Bất lợi":"Đi ngang"};
+   }
+  }
+ }
+ log=log.slice(0,60);store.set(key,log);return log;
+}
+function renderSignalJournal(log){
+ const done=log.flatMap(x=>Object.entries(x.checks||{}).map(([h,v])=>({h:+h,...v})));
+ const favorable=done.filter(x=>x.result==="Thuận lợi").length,adverse=done.filter(x=>x.result==="Bất lợi").length;
+ const rows=log.slice(0,8).map(x=>'<div class="journal-row"><div><b>'+esc(x.tf)+' · Mức '+x.level+'</b><small>'+new Date(x.at).toLocaleString("vi-VN")+' · '+x.price.toLocaleString("en-US")+'</small></div><div class="journal-checks">'+[3,6,12,24].map(h=>x.checks[h]?'<span class="journal-chip">'+h+'h '+(x.checks[h].change>0?"+":"")+x.checks[h].change.toFixed(2)+'%</span>':'<span class="journal-chip pending">'+h+'h · chờ</span>').join("")+'</div></div>').join("");
+ return '<section class="journal"><div class="journal-head"><b>Kiểm chứng cảnh báo</b><span class="tiny">'+done.length+' mốc đã đo</span></div><div class="journal-stats"><div><b>'+favorable+'</b><small>Thuận lợi</small></div><div><b>'+adverse+'</b><small>Bất lợi</small></div><div><b>'+Math.max(0,done.length-favorable-adverse)+'</b><small>Đi ngang</small></div></div>'+(rows||'<p class="hint">Chưa có cảnh báo được lưu. Khi xuất hiện tín hiệu, ứng dụng sẽ lưu giá tham chiếu.</p>')+'<p class="hint">Tự đối chiếu sau 3/6/12/24 giờ khi bạn mở lại ứng dụng và có dữ liệu mới. Đây là theo dõi biến động giá, chưa phải kiểm định lợi nhuận.</p></section>';
+}
+
 async function renderBtcAnalysis(){
  const el=$("btcAnalysis");if(!el)return;
  el.innerHTML='<div class="empty">Đang tải nến BTC 1H và 4H từ OKX…</div>';
- const [h1,h4]=await Promise.allSettled([fetchBtcCandles("1H"),fetchBtcCandles("4H")]);
+ const [h1,h4,ticker]=await Promise.allSettled([fetchBtcCandles("1H"),fetchBtcCandles("4H"),fetch("https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT").then(r=>r.json())]);
  const items=[h1.status==="fulfilled"?analyzeBtcCandles(h1.value,"1H"):null,h4.status==="fulfilled"?analyzeBtcCandles(h4.value,"4H"):null];
  const cards=items.map((x,i)=>{if(!x)return '<div class="metric"><b>'+(i?"4H":"1H")+'</b><small>Không tải được dữ liệu nến.</small></div>';if(x.error)return '<div class="metric"><b>'+x.label+'</b><small>'+esc(x.error)+'</small></div>';return '<div class="metric"><small>Khung '+x.label+'</small><b>'+esc(x.labelSignal)+'</b><small>Điểm dấu hiệu: '+x.score+' · RSI: '+(x.rsi===null?"N/A":x.rsi.toFixed(1))+' · Volume: '+x.volRatio.toFixed(2)+'× TB20</small><small>Giá đóng: '+x.price.toLocaleString("en-US")+' · Đáy 20 nến: '+x.support.toLocaleString("en-US")+'<br>'+esc(x.trend)+(x.bullishDiv?" · Phân kỳ RSI tăng":"")+(x.accumulation?" · Có đặc điểm tích lũy":"")+(x.absorption?" · Có dấu hiệu hấp thụ bán":"")+(x.sellingPressureRising?" · Lực bán tăng": "")+(x.failedBreakdown?" · Phá đáy giả":"")+'</small></div>'}).join("");
  const valid=items.filter(x=>x&&!x.error);
+ const livePrice=ticker.status==="fulfilled"&&ticker.value.code==="0"&&ticker.value.data?.[0]?Number(ticker.value.data[0].last):null;
+ const journal=saveAndEvaluateSignals(valid,livePrice);
  const bothStrong=valid.length===2&&valid.every(x=>x.warningLevel>=2);
  const crossText=bothStrong?"1H và 4H cùng có cảnh báo mức 2 trở lên: tín hiệu đa khung đang đồng thuận.":valid.some(x=>x.warningLevel>=2)?"Có cảnh báo ở ít nhất một khung; cần chờ khung còn lại đồng thuận.":valid.some(x=>x.warningLevel===1)?"Mới có dấu hiệu theo dõi; chưa có xác nhận tích lũy/hấp thụ.":"Chưa có cảnh báo đáng kể trên hai khung.";
  const cross='<div class="result"><b>Đánh giá đồng thuận 1H – 4H</b><p>'+esc(crossText)+'</p></div>';
  const details=items.filter(x=>x&&!x.error).map(x=>'<div class="result"><b>'+x.label+' · Cấp '+x.warningLevel+'/3: '+esc(x.warningTitle)+'</b><p>'+esc(x.warningText)+'</p><p class="meta">Kháng cự 20 nến: '+x.priorResistance.toLocaleString("en-US")+' · '+(x.breakout?"Đã phá cản theo điều kiện bộ lọc":"Chưa phá cản xác nhận")+'</p><ul>'+((x.reasons.length?x.reasons:["Chưa phát hiện dấu hiệu nổi bật."]).map(t=>'<li>'+esc(t)+'</li>').join(""))+'</ul></div>').join("");
- el.innerHTML='<div class="grid">'+cards+'</div>'+cross+details+'<p class="hint">Bộ lọc bổ sung: phát hiện lực bán tăng để khóa cảnh báo bắt đáy, đo hiệu quả giảm giá trên mỗi đơn vị volume, nhận diện phá đáy giả và bán tháo rút chân. Ba cấp cảnh báo là bộ lọc quy tắc: (1) tối thiểu hai dấu hiệu suy yếu lực bán; (2) đồng thời có đặc điểm tích lũy và hấp thụ; (3) nến đóng phá kháng cự kèm volume và EMA xác nhận. Đây không phải xác suất đảo chiều hay xác nhận chắc chắn đáy. Nến chưa đóng bị loại; dữ liệu OHLCV không cho thấy trực tiếp lệnh chờ hoặc dòng tiền tổ chức. Cảnh báo hiện chỉ hiển thị khi mở/tra cứu BTC trong ứng dụng, chưa gửi thông báo nền khi ứng dụng đóng.</p>';
+ el.innerHTML='<div class="grid">'+cards+'</div>'+cross+details+renderSignalJournal(journal)+'<p class="hint">Bộ lọc bổ sung: phát hiện lực bán tăng để khóa cảnh báo bắt đáy, đo hiệu quả giảm giá trên mỗi đơn vị volume, nhận diện phá đáy giả và bán tháo rút chân. Ba cấp cảnh báo là bộ lọc quy tắc: (1) tối thiểu hai dấu hiệu suy yếu lực bán; (2) đồng thời có đặc điểm tích lũy và hấp thụ; (3) nến đóng phá kháng cự kèm volume và EMA xác nhận. Đây không phải xác suất đảo chiều hay xác nhận chắc chắn đáy. Nến chưa đóng bị loại; dữ liệu OHLCV không cho thấy trực tiếp lệnh chờ hoặc dòng tiền tổ chức. Cảnh báo hiện chỉ hiển thị khi mở/tra cứu BTC trong ứng dụng, chưa gửi thông báo nền khi ứng dụng đóng.</p>';
 }
