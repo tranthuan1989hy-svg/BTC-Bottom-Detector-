@@ -48,6 +48,7 @@ let voiceRecognition=null,voiceListening=false;
 function commandStatus(s){setVoiceStatus(s)}
 function stopVoiceRecognition(){if(voiceRecognition){try{voiceRecognition.stop()}catch(e){}}voiceListening=false;$("listenBtn").textContent="🎙 Lệnh giọng nói"}
 function handleVoiceCommand(raw){
+ stopVoiceRecognition();
  const t=raw.toLowerCase().normalize("NFC").trim();
  commandStatus('Đã nghe: "'+raw+'"');
  if(/tạm dừng|dừng đọc một chút|pause/.test(t)){if(speechSupported())window.speechSynthesis.pause();commandStatus("Đã tạm dừng đọc.");return}
