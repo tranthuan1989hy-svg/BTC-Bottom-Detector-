@@ -20,7 +20,7 @@ const articles=a.status==="fulfilled"?a.value:[];const wikis=w.status==="fulfill
 $("count").textContent=articles.length+" bài tin";$("news").innerHTML=articles.length?articles.map(x=>{const url=x.url||"#";return '<article class="result"><span class="badge">'+esc(sourceTrust(url))+'</span><span class="meta">'+esc(x.domain||"Nguồn báo chí")+" · "+esc(x.seendate||"")+'</span><h3><a href="'+esc(url)+'" target="_blank" rel="noopener">'+esc(x.title||"Bài viết")+'</a></h3><div class="meta">'+esc(x.sourcecountry||"")+' · '+esc(x.language||"")+'</div><div class="tiny"><a href="'+esc(url)+'" target="_blank" rel="noopener">Mở bài gốc ↗</a></div></article>'}).join(""):'<div class="empty">Không có bài tin hoặc nguồn tin tức tạm thời không truy cập được.</div>';
 $("wiki").innerHTML=wikis.length?wikis.map(x=>'<article class="result"><b>'+esc(x.title)+'</b><p>'+x.snippet+'</p><a href="https://en.wikipedia.org/?curid='+esc(x.pageid)+'" target="_blank" rel="noopener">Mở tài liệu ↗</a></article>').join(""):'<div class="empty">Không lấy được tài liệu nền.</div>';
 if(market){const ch=(market.last/market.open-1)*100;$("market").innerHTML='<div class="grid"><div class="metric"><small>'+market.symbol+' / USDT</small><b>'+market.last.toLocaleString("en-US")+'</b></div><div class="metric"><small>Biến động 24h</small><b>'+((ch>=0?"+":"")+ch.toFixed(2))+'%</b></div><div class="metric"><small>Cao 24h</small><b>'+market.high.toLocaleString("en-US")+'</b></div><div class="metric"><small>Thấp 24h</small><b>'+market.low.toLocaleString("en-US")+'</b></div></div><p class="hint">Nguồn: OKX public market API · Không phải khuyến nghị giao dịch.</p>'}else $("market").innerHTML='<div class="empty">Không nhận diện được mã crypto được hỗ trợ hoặc API không có dữ liệu. Chứng khoán Việt Nam/quốc tế chưa được kết nối dữ liệu giá ở bản đầu.</div>';
-summarize(q,articles,wikis,market);renderFacts(q,cat,articles.length);setState("Hoàn tất · "+new Date().toLocaleTimeString("vi-VN"));$("go").disabled=false}
+summarize(q,articles,wikis,market);if(/\bbtc\b|bitcoin/i.test(q))renderBtcAnalysis();else if($("btcAnalysis"))$("btcAnalysis").innerHTML="Tra cứu BTC để phân tích nến và volume.";renderFacts(q,cat,articles.length);setState("Hoàn tất · "+new Date().toLocaleTimeString("vi-VN"));$("go").disabled=false}
 $("go").addEventListener("click",()=>search($("query").value));$("query").addEventListener("keydown",e=>{if(e.key==="Enter")search($("query").value)});$("suggestions").addEventListener("click",e=>{const b=e.target.closest("[data-q]");if(b)search(b.dataset.q)});
 document.querySelector(".tabs").addEventListener("click",e=>{const b=e.target.closest("[data-tab]");if(!b)return;document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));["results","watch","history","about"].forEach(k=>$(k+"View").hidden=k!==b.dataset.tab);renderWatch();renderHistory()});
 document.addEventListener("click",e=>{const s=e.target.closest("[data-search]");if(s){document.querySelector('[data-tab="results"]').click();search(s.dataset.search)}const r=e.target.closest("[data-remove]");if(r){store.set("watch",store.get("watch",[]).filter(x=>x!==r.dataset.remove));renderWatch()}});
@@ -75,3 +75,46 @@ $("listenBtn").addEventListener("click",()=>{
  try{voiceRecognition.start()}catch(e){commandStatus("Không thể bật micro: "+e.message)}
 });
 if("serviceWorker" in navigator && location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}))}
+
+
+/* BTC reaction analysis from confirmed OKX candles. Heuristic only, not a trading signal. */
+async function fetchBtcCandles(bar){
+ const u="https://www.okx.com/api/v5/market/candles?instId=BTC-USDT&bar="+bar+"&limit=60";
+ const r=await fetch(u);if(!r.ok)throw Error("OKX candles "+r.status);
+ const j=await r.json();if(j.code!=="0")throw Error(j.msg||"OKX candles error");
+ return (j.data||[]).map(x=>({ts:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5],confirmed:x[8]==="1"})).filter(x=>x.confirmed).reverse();
+}
+function analyzeBtcCandles(a,label){
+ if(a.length<25)return {label,error:"Chưa đủ nến đã đóng để phân tích."};
+ const last=a[a.length-1],prev=a.slice(-21,-1),avgVol=prev.reduce((s,x)=>s+x.v,0)/prev.length;
+ const volRatio=avgVol?last.v/avgVol:0;
+ const body=x=>Math.abs(x.c-x.o),range=x=>Math.max(x.h-x.l,1e-9);
+ const upper=x=>x.h-Math.max(x.o,x.c),lower=x=>Math.min(x.o,x.c)-x.l;
+ const recent=a.slice(-4,-1),prior=a.slice(-7,-4);
+ const bodyShrink=recent.length===3&&prior.length===3&&recent.reduce((s,x)=>s+body(x),0)/3>0&&recent.reduce((s,x)=>s+body(x),0)/3<prior.reduce((s,x)=>s+body(x),0)/3*.78;
+ const lowerWick=lower(last)/range(last)>.38&&last.c>last.l+range(last)*.55;
+ const upperWick=upper(last)/range(last)>.38&&last.c<last.h-range(last)*.55;
+ const red=a.slice(-5).filter(x=>x.c<x.o).length;
+ const sellWeak=red>=2&&volRatio<.9&&bodyShrink;
+ const support=Math.min(...a.slice(-20).map(x=>x.l));
+ const nearSupport=last.c>0&&(last.c-support)/last.c<.012;
+ let score=0,reasons=[];
+ if(bodyShrink){score+=1;reasons.push("Thân nến gần đây co hẹp so với nhóm nến trước: đà biến động đang chậm lại")}
+ if(lowerWick){score+=1;reasons.push("Nến gần nhất rút râu dưới rõ: có lực mua đỡ giá trong cây nến")}
+ if(sellWeak){score+=1;reasons.push("Lực bán có dấu hiệu suy yếu: nến đỏ chiếm ưu thế nhưng volume và thân nến giảm")}
+ if(nearSupport){score+=1;reasons.push("Giá đang ở gần đáy thấp nhất của 20 nến đã đóng")}
+ if(volRatio>1.5&&last.c>last.o){score+=1;reasons.push("Volume nến tăng cao hơn 1,5 lần trung bình 20 nến")}
+ if(upperWick)reasons.push("Râu trên dài: có lực bán/chốt lời khi giá hồi lên");
+ if(volRatio>1.8&&last.c<last.o)reasons.push("Volume bán tăng mạnh: chưa thể kết luận lực bán đã cạn");
+ const labelSignal=score>=4?"Nhiều dấu hiệu cần theo dõi":score>=2?"Có dấu hiệu chững/đỡ giá":"Chưa thấy cụm dấu hiệu tạo đáy rõ";
+ return {label,score,labelSignal,reasons,price:last.c,volRatio,support,bodyShrink,lowerWick,upperWick,sellWeak,nearSupport};
+}
+async function renderBtcAnalysis(){
+ const el=$("btcAnalysis");if(!el)return;
+ el.innerHTML='<div class="empty">Đang tải nến BTC 1H và 4H từ OKX…</div>';
+ const [h1,h4]=await Promise.allSettled([fetchBtcCandles("1H"),fetchBtcCandles("4H")]);
+ const items=[h1.status==="fulfilled"?analyzeBtcCandles(h1.value,"1H"):null,h4.status==="fulfilled"?analyzeBtcCandles(h4.value,"4H"):null];
+ const cards=items.map((x,i)=>{if(!x)return '<div class="metric"><b>'+(i?"4H":"1H")+'</b><small>Không tải được dữ liệu nến.</small></div>';if(x.error)return '<div class="metric"><b>'+x.label+'</b><small>'+esc(x.error)+'</small></div>';return '<div class="metric"><small>Khung '+x.label+'</small><b>'+esc(x.labelSignal)+'</b><small>Điểm dấu hiệu: '+x.score+'/5 · Volume: '+x.volRatio.toFixed(2)+'× TB20</small><small>Giá đóng: '+x.price.toLocaleString("en-US")+' · Đáy 20 nến: '+x.support.toLocaleString("en-US")+'</small></div>'}).join("");
+ const details=items.filter(x=>x&&!x.error).map(x=>'<div class="result"><b>'+x.label+' · Dấu hiệu quan sát</b><ul>'+((x.reasons.length?x.reasons:["Chưa phát hiện dấu hiệu nổi bật."]).map(t=>'<li>'+esc(t)+'</li>').join(""))+'</ul></div>').join("");
+ el.innerHTML='<div class="grid">'+cards+'</div>'+details+'<p class="hint">Điểm trên là bộ lọc quy tắc quan sát, không phải xác suất đảo chiều và không tự tạo lệnh mua/bán. Nến chưa đóng bị loại khỏi phép tính. Cần xác nhận thêm cấu trúc xu hướng, vùng giá và dữ liệu phái sinh trước khi kết luận.</p>';
+}
