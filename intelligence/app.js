@@ -207,10 +207,45 @@ function renderSignalJournal(log){
  return '<section class="journal"><div class="journal-head"><b>Kiểm chứng cảnh báo</b><span class="tiny">'+done.length+' mốc đã đo</span></div><div class="journal-stats"><div><b>'+favorable+'</b><small>Thuận lợi</small></div><div><b>'+adverse+'</b><small>Bất lợi</small></div><div><b>'+Math.max(0,done.length-favorable-adverse)+'</b><small>Đi ngang</small></div></div>'+(rows||'<p class="hint">Chưa có cảnh báo được lưu. Khi xuất hiện tín hiệu, ứng dụng sẽ lưu giá tham chiếu.</p>')+'<p class="hint">Tự đối chiếu sau 3/6/12/24 giờ khi bạn mở lại ứng dụng và có dữ liệu mới. Đây là theo dõi biến động giá, chưa phải kiểm định lợi nhuận.</p></section>';
 }
 
+
+/* BTC press intelligence: headline-level evidence, deduplicated by normalized title/domain.
+   This is a transparent keyword classifier, not an LLM or a verified causal model. */
+async function fetchBtcNewsSignals(){
+ const qs=["(bitcoin OR BTC) AND (ETF OR institutional OR inflow OR outflow)","(bitcoin OR BTC) AND (regulation OR SEC OR government OR policy OR lawsuit)","(bitcoin OR BTC) AND (hack OR exploit OR security OR quantum OR exchange)","(bitcoin OR BTC) AND (Fed OR inflation OR interest rates OR dollar OR macro)"];
+ const batches=await Promise.allSettled(qs.map(q=>gdelt(q)));
+ const map=new Map();
+ for(const b of batches){if(b.status!=="fulfilled")continue;for(const a of b.value){
+  const title=String(a.title||"").trim();if(!title)continue;
+  const key=title.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+  if(!map.has(key))map.set(key,a);
+ }}
+ const articles=[...map.values()].sort((a,b)=>String(b.seendate||"").localeCompare(String(a.seendate||""))).slice(0,30);
+ const groups={positive:[],negative:[],mixed:[],neutral:[]};
+ const pos=/inflow|inflows|accumulat|adoption|approve|approval|launch|integration|buying|bullish|record demand|institutional demand|reserve|support|cut rates|rate cut|dovish|tích lũy|chấp thuận|phê duyệt|dòng tiền vào|mua ròng|hạ lãi suất/i;
+ const neg=/outflow|outflows|liquidat|hack|exploit|breach|lawsuit|ban |ban$|crackdown|selloff|sell-off|bearish|fraud|insolv|bankrupt|quantum|security risk|rate hike|hawkish|war |sanction|dòng tiền rút|rút vốn|thanh lý|tấn công|lỗ hổng|siết chặt|bán tháo|tăng lãi suất/i;
+ const high=/hack|exploit|breach|ban |crackdown|insolv|bankrupt|quantum|war |sanction|phê duyệt|approve|approval|ETF|outflow|inflow/i;
+ for(const a of articles){
+  const t=String(a.title||"");const p=pos.test(t),n=neg.test(t);
+  const g=p&&n?"mixed":p?"positive":n?"negative":"neutral";groups[g].push(a);
+ }
+ const domains=new Set(articles.map(a=>String(a.domain||"").toLowerCase()).filter(Boolean));
+ const impact=articles.filter(a=>high.test(String(a.title||""))).length;
+ const net=groups.positive.length-groups.negative.length;
+ const stance=articles.length<3?"CHƯA ĐỦ TIN":net>=3?"TIN TỨC NGHIÊNG TÍCH CỰC":net<=-3?"TIN TỨC NGHIÊNG TIÊU CỰC":"TIN TỨC HỖN HỢP";
+ const quality=articles.length>=8&&domains.size>=5?"Khá đa dạng":articles.length>=3&&domains.size>=2?"Trung bình":"Thấp";
+ return {articles,groups,domains:domains.size,impact,stance,quality,net};
+}
+function renderBtcNewsAssessment(n){
+ if(!n||!n.articles.length)return '<section class="journal"><b>📰 Phân tích báo chí BTC</b><p class="hint">Chưa lấy được đủ tin BTC trong 7 ngày gần nhất. Không coi việc thiếu tin là tín hiệu tích cực hay tiêu cực.</p></section>';
+ const headlines=[...n.groups.negative.slice(0,3),...n.groups.positive.slice(0,2),...n.groups.mixed.slice(0,2)].slice(0,6);
+ const rows=headlines.map(a=>{const t=String(a.title||"");const p=/inflow|accumulat|adoption|approve|approval|launch|bullish|dovish|tích lũy|chấp thuận|dòng tiền vào/i.test(t),neg=/outflow|liquidat|hack|exploit|breach|lawsuit|ban |crackdown|selloff|bearish|fraud|quantum|hawkish|war |sanction|thanh lý|tấn công|bán tháo|dòng tiền rút/i.test(t);const tag=p&&neg?"HỖN HỢP":neg?"RỦI RO":p?"HỖ TRỢ":"TRUNG TÍNH";return '<div class="result"><span class="badge">'+tag+'</span><span class="meta">'+esc(a.domain||"Nguồn chưa rõ")+' · '+esc(a.seendate||"")+'</span><p><a target="_blank" rel="noopener" href="'+esc(a.url||"#")+'">'+esc(t)+'</a></p></div>'}).join("");
+ return '<section class="journal"><div class="journal-head"><b>📰 Phân tích báo chí BTC · 7 ngày</b><span class="tiny">'+n.articles.length+' tin · '+n.domains+' nguồn</span></div><div class="grid"><div class="metric"><small>Xu hướng tin</small><b>'+esc(n.stance)+'</b></div><div class="metric"><small>Độ đa dạng nguồn</small><b>'+esc(n.quality)+'</b></div><div class="metric"><small>Tin tích cực / tiêu cực</small><b>'+n.groups.positive.length+' / '+n.groups.negative.length+'</b></div><div class="metric"><small>Tin có từ khóa tác động lớn</small><b>'+n.impact+'</b></div></div><p class="hint">Nhận định sơ bộ từ tiêu đề: '+(n.stance==="TIN TỨC NGHIÊNG TIÊU CỰC"?"luồng tin tiêu cực đang nhiều hơn; cần kiểm tra liệu tin đã phản ánh vào giá hay chưa.":n.stance==="TIN TỨC NGHIÊNG TÍCH CỰC"?"luồng tin tích cực đang nhiều hơn; cần xem dòng tiền và nến có xác nhận hay không.":n.stance==="TIN TỨC HỖN HỢP"?"tin trái chiều; chưa có ưu thế rõ ràng cho bên mua hoặc bán.":"số tin/độ chênh chưa đủ để nghiêng nhận định.")+'</p>'+rows+'<p class="hint">Cách đọc: phân loại từ khóa trên tiêu đề, khử trùng lặp theo tiêu đề, đếm số domain. Chưa đọc toàn văn, chưa xác minh độc lập, không đánh giá độ đúng của bài báo và không đo quan hệ nhân quả. Một tin quan trọng có thể bị bỏ sót hoặc phân loại sai.</p></section>';
+}
+
 async function renderBtcAnalysis(){
  const el=$("btcAnalysis");if(!el)return;
  el.innerHTML='<div class="empty">Đang tải nến BTC 1H và 4H từ OKX…</div>';
- const [h1,h4,ticker]=await Promise.allSettled([fetchBtcCandles("1H"),fetchBtcCandles("4H"),fetch("https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT").then(r=>r.json())]);
+ const [h1,h4,ticker,press]=await Promise.allSettled([fetchBtcCandles("1H"),fetchBtcCandles("4H"),fetch("https://www.okx.com/api/v5/market/ticker?instId=BTC-USDT").then(r=>r.json()),fetchBtcNewsSignals()]);
  const items=[h1.status==="fulfilled"?analyzeBtcCandles(h1.value,"1H"):null,h4.status==="fulfilled"?analyzeBtcCandles(h4.value,"4H"):null];
  const cards=items.map((x,i)=>{if(!x)return '<div class="metric"><b>'+(i?"4H":"1H")+'</b><small>Không tải được dữ liệu nến.</small></div>';if(x.error)return '<div class="metric"><b>'+x.label+'</b><small>'+esc(x.error)+'</small></div>';return '<div class="metric"><small>Khung '+x.label+'</small><b>'+esc(x.labelSignal)+'</b><small>Điểm dấu hiệu: '+x.score+' · RSI: '+(x.rsi===null?"N/A":x.rsi.toFixed(1))+' · Volume: '+x.volRatio.toFixed(2)+'× TB20</small><small>Giá đóng: '+x.price.toLocaleString("en-US")+' · Đáy 20 nến: '+x.support.toLocaleString("en-US")+'<br>'+esc(x.trend)+(x.bullishDiv?" · Phân kỳ RSI tăng":"")+(x.accumulation?" · Có đặc điểm tích lũy":"")+(x.absorption?" · Có dấu hiệu hấp thụ bán":"")+(x.sellingPressureRising?" · Lực bán tăng": "")+(x.failedBreakdown?" · Phá đáy giả":"")+'</small></div>'}).join("");
  const valid=items.filter(x=>x&&!x.error);
@@ -220,7 +255,7 @@ async function renderBtcAnalysis(){
  const crossText=bothStrong?"1H và 4H cùng có cảnh báo mức 2 trở lên: tín hiệu đa khung đang đồng thuận.":valid.some(x=>x.warningLevel>=2)?"Có cảnh báo ở ít nhất một khung; cần chờ khung còn lại đồng thuận.":valid.some(x=>x.warningLevel===1)?"Mới có dấu hiệu theo dõi; chưa có xác nhận tích lũy/hấp thụ.":"Chưa có cảnh báo đáng kể trên hai khung.";
  const cross='<div class="result"><b>Đánh giá đồng thuận 1H – 4H</b><p>'+esc(crossText)+'</p></div>';
  const details=items.filter(x=>x&&!x.error).map(x=>'<div class="result"><b>'+x.label+' · Cấp '+x.warningLevel+'/3: '+esc(x.warningTitle)+'</b><p>'+esc(x.warningText)+'</p><p class="meta">Kháng cự 20 nến: '+x.priorResistance.toLocaleString("en-US")+' · '+(x.breakout?"Đã phá cản theo điều kiện bộ lọc":"Chưa phá cản xác nhận")+'</p><ul>'+((x.reasons.length?x.reasons:["Chưa phát hiện dấu hiệu nổi bật."]).map(t=>'<li>'+esc(t)+'</li>').join(""))+'</ul></div>').join("");
- el.innerHTML='<div class="grid">'+cards+'</div>'+cross+details+renderSignalJournal(journal)+'<p class="hint">Bộ lọc bổ sung: phát hiện lực bán tăng để khóa cảnh báo bắt đáy, đo hiệu quả giảm giá trên mỗi đơn vị volume, nhận diện phá đáy giả và bán tháo rút chân. Ba cấp cảnh báo là bộ lọc quy tắc: (1) tối thiểu hai dấu hiệu suy yếu lực bán; (2) đồng thời có đặc điểm tích lũy và hấp thụ; (3) nến đóng phá kháng cự kèm volume và EMA xác nhận. Đây không phải xác suất đảo chiều hay xác nhận chắc chắn đáy. Nến chưa đóng bị loại; dữ liệu OHLCV không cho thấy trực tiếp lệnh chờ hoặc dòng tiền tổ chức. Cảnh báo hiện chỉ hiển thị khi mở/tra cứu BTC trong ứng dụng, chưa gửi thông báo nền khi ứng dụng đóng.</p>';
+ const pressPanel=press.status==="fulfilled"?renderBtcNewsAssessment(press.value):renderBtcNewsAssessment(null);\n el.innerHTML='<div class="grid">'+cards+'</div>'+cross+details+renderSignalJournal(journal)+pressPanel+'<section class="journal"><b>🧠 Nhận định tổng hợp của hệ thống</b><p class="hint">Đọc đồng thời ba lớp bằng chứng: (1) kỹ thuật 1H/4H và phản ứng nến; (2) tin báo chí, chính sách và sự kiện; (3) giao dịch lớn on-chain nếu có dữ liệu xác minh. Nếu tin tiêu cực nhưng giá không tạo đáy thấp mới, thân nến co lại và lực bán suy yếu, ghi nhận khả năng hấp thụ — chưa kết luận đảo chiều. Nếu tin tiêu cực đi cùng nến đỏ thân lớn, volume bán tăng và phá hỗ trợ, ưu tiên đánh giá rủi ro giảm. Nếu tin tích cực nhưng giá không vượt kháng cự hoặc volume yếu, coi là tin chưa được giá xác nhận.</p><p class="hint">Bản hiện tại mới ghép bộ quy tắc minh bạch, chưa phải mô hình AI đọc toàn văn hay học từ dữ liệu lịch sử. Không đưa ra xác suất phần trăm khi chưa có kiểm định ngoài mẫu.</p></section><p class="hint">Bộ lọc bổ sung: phát hiện lực bán tăng để khóa cảnh báo bắt đáy, đo hiệu quả giảm giá trên mỗi đơn vị volume, nhận diện phá đáy giả và bán tháo rút chân. Ba cấp cảnh báo là bộ lọc quy tắc: (1) tối thiểu hai dấu hiệu suy yếu lực bán; (2) đồng thời có đặc điểm tích lũy và hấp thụ; (3) nến đóng phá kháng cự kèm volume và EMA xác nhận. Đây không phải xác suất đảo chiều hay xác nhận chắc chắn đáy. Nến chưa đóng bị loại; dữ liệu OHLCV không cho thấy trực tiếp lệnh chờ hoặc dòng tiền tổ chức. Cảnh báo hiện chỉ hiển thị khi mở/tra cứu BTC trong ứng dụng, chưa gửi thông báo nền khi ứng dụng đóng.</p>';
 }
 
 
