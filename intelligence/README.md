@@ -32,3 +32,12 @@ Mở trang qua HTTPS bằng Chrome, chọn menu ⋮ > Thêm vào màn hình chí
 - Không nhận diện chủ ví, tuổi ví, ví ngủ đông, ví sàn hay ý định mua/bán. Không được suy diễn giao dịch lớn là cá voi bán hoặc tích lũy.
 - Muốn có cảnh báo đáng tin cậy về ví lâu năm/cá voi đã gắn nhãn và dòng tiền sàn cần tích hợp nhà cung cấp on-chain có entity labels/API qua backend an toàn. Không nhúng API key bí mật vào frontend.
 - Thông báo web chỉ hoạt động khi trình duyệt/ứng dụng còn được phép chạy; không bảo đảm cảnh báo khi PWA đóng, Android ngủ nền hoặc thiết bị tắt mạng.
+
+
+## BTC Press Intelligence (bản đầu)
+- Khi phân tích BTC, ứng dụng truy vấn GDELT trong cửa sổ 7 ngày với các nhóm chủ đề: ETF/dòng vốn, quy định/chính sách, an ninh/sự cố và kinh tế vĩ mô.
+- Khử trùng lặp cơ bản theo tiêu đề, đếm số bài, số domain, nhóm tiêu đề theo từ khóa tích cực/tiêu cực/hỗn hợp/trung tính và hiển thị liên kết bài gốc.
+- Ghép phần đọc báo chí cạnh tín hiệu nến OKX 1H/4H và nhật ký kiểm chứng. Nhận định tổng hợp giải thích các trường hợp tin và giá đồng thuận hoặc trái chiều.
+- Phân loại hiện tại chỉ dựa trên tiêu đề và từ khóa; chưa đọc toàn văn, chưa xác minh độc lập, có thể bỏ sót hoặc phân loại sai. Không biến số lượng tin thành xác suất tăng/giảm.
+- GDELT là nguồn tổng hợp tin, không thay thế báo chí gốc. Người dùng cần mở bài gốc, kiểm tra ngày đăng, tác giả và đối chiếu nhiều nguồn.
+- Bản này chưa phải mô hình AI/LLM và chưa có backtest định lượng cho điểm tin tức. Muốn nâng lên cần backend có mô hình phân loại tiếng Việt/Anh, lưu lịch sử tin + giá tại thời điểm xuất bản, đo phản ứng 1h/4h/24h và kiểm định ngoài mẫu.
