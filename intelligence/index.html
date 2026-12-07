@@ -47,7 +47,15 @@ button{border:0;border-radius:10px;padding:10px 13px;background:#2878db;color:wh
  <p class="hint">Thử nói: “đọc tin”, “tạm dừng”, “tiếp tục”, “dừng đọc”, “tra cứu Bitcoin”, “đọc chậm”. Micro chỉ nghe khi bạn chủ động bật; không nghe nền khi màn hình khóa.</p>
 </section>
 <div class="tabs"><button class="tab active" data-tab="results">Kết quả</button><button class="tab" data-tab="watch">Theo dõi</button><button class="tab" data-tab="history">Lịch sử</button><button class="tab" data-tab="about">Nguồn & độ tin cậy</button></div>
-<section id="resultsView"><div class="card"><div class="head"><b>Phân tích phản ứng giá BTC</b><span class="tiny">OKX · 1H / 4H</span></div><div id="btcAnalysis" class="empty">Tra cứu BTC để phân tích nến và volume.</div></div>
+<section class="card" id="whaleRadar">
+<div class="head"><b>🐋 BTC WHALE RADAR</b><span class="badge" id="whaleStatus">ĐANG KHỞI TẠO</span></div>
+<p class="hint">Theo dõi giao dịch BTC lớn đang chờ xác nhận trên mạng Bitcoin. Đây chưa phải hệ thống nhận diện danh tính ví cá voi hoặc ví lâu năm.</p>
+<div class="grid" id="whaleMetrics"><div class="metric"><small>Ngưỡng phát hiện</small><b>≥ 100 BTC</b></div><div class="metric"><small>Chu kỳ kiểm tra</small><b>60 giây khi mở app</b></div><div class="metric"><small>Nguồn dữ liệu</small><b>mempool.space</b></div><div class="metric"><small>Ví lâu năm</small><b>Chưa kết nối nhãn ví</b></div></div>
+<div class="voice-actions"><button id="whaleStart" class="voice-main">▶ Bật radar</button><button id="whaleStop" class="secondary">■ Tạm dừng</button><button id="whaleNotify" class="secondary">🔔 Bật thông báo</button></div>
+<div class="voice-status" id="whaleMessage" aria-live="polite">Radar chỉ chạy khi trang ứng dụng đang mở và có kết nối mạng.</div>
+<div id="whaleFeed"><div class="empty">Chưa có giao dịch lớn được phát hiện trong phiên này.</div></div>
+<div class="journal"><b>Phân tích và cách diễn giải</b><p class="hint">Một giao dịch lớn chưa đủ chứng minh cá voi mua hoặc bán. Chuyển BTC giữa ví cá nhân, ví lưu ký, ví sàn và giao dịch gom UTXO có thể tạo ra con số lớn mà không phát sinh áp lực mua/bán tương ứng. Chỉ kết luận nạp sàn/rút sàn khi địa chỉ được nguồn đáng tin cậy gắn nhãn.</p><p class="hint">Để cảnh báo ví lâu năm (ví ngủ đông, ví cá voi đã xác minh), cần bổ sung nhà cung cấp on-chain có nhãn thực thể/API và backend giữ khóa API an toàn. Không đặt API key bí mật trong ứng dụng frontend.</p></div>
+</section><section id="resultsView"><div class="card"><div class="head"><b>Phân tích phản ứng giá BTC</b><span class="tiny">OKX · 1H / 4H</span></div><div id="btcAnalysis" class="empty">Tra cứu BTC để phân tích nến và volume.</div></div>
 <div class="card"><div class="head"><b>Tóm tắt tra cứu</b><span class="status" id="state">Chưa tìm kiếm</span></div><p id="summary" class="hint">Kết quả sẽ được tổng hợp từ các nguồn công khai. Hệ thống hiển thị riêng dữ kiện, nguồn và giới hạn dữ liệu; không tự bịa số liệu khi không truy cập được.</p><div class="grid" id="facts"></div></div>
 <div class="card"><div class="head"><b>Tin tức và tài liệu liên quan</b><span class="tiny" id="count">0 nguồn</span></div><div id="news" class="empty">Hãy nhập nội dung để bắt đầu tra cứu.</div></div>
 <div class="card"><b>Thông tin nền / bách khoa</b><div id="wiki" class="empty">Chưa có dữ liệu.</div></div>
