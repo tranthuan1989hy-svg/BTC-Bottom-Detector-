@@ -222,3 +222,53 @@ async function renderBtcAnalysis(){
  const details=items.filter(x=>x&&!x.error).map(x=>'<div class="result"><b>'+x.label+' · Cấp '+x.warningLevel+'/3: '+esc(x.warningTitle)+'</b><p>'+esc(x.warningText)+'</p><p class="meta">Kháng cự 20 nến: '+x.priorResistance.toLocaleString("en-US")+' · '+(x.breakout?"Đã phá cản theo điều kiện bộ lọc":"Chưa phá cản xác nhận")+'</p><ul>'+((x.reasons.length?x.reasons:["Chưa phát hiện dấu hiệu nổi bật."]).map(t=>'<li>'+esc(t)+'</li>').join(""))+'</ul></div>').join("");
  el.innerHTML='<div class="grid">'+cards+'</div>'+cross+details+renderSignalJournal(journal)+'<p class="hint">Bộ lọc bổ sung: phát hiện lực bán tăng để khóa cảnh báo bắt đáy, đo hiệu quả giảm giá trên mỗi đơn vị volume, nhận diện phá đáy giả và bán tháo rút chân. Ba cấp cảnh báo là bộ lọc quy tắc: (1) tối thiểu hai dấu hiệu suy yếu lực bán; (2) đồng thời có đặc điểm tích lũy và hấp thụ; (3) nến đóng phá kháng cự kèm volume và EMA xác nhận. Đây không phải xác suất đảo chiều hay xác nhận chắc chắn đáy. Nến chưa đóng bị loại; dữ liệu OHLCV không cho thấy trực tiếp lệnh chờ hoặc dòng tiền tổ chức. Cảnh báo hiện chỉ hiển thị khi mở/tra cứu BTC trong ứng dụng, chưa gửi thông báo nền khi ứng dụng đóng.</p>';
 }
+
+
+/* BTC Whale Radar MVP: public unconfirmed mempool feed only.
+   It detects unusually large unconfirmed transactions, NOT wallet identity or whale intent. */
+(()=>{
+ const state={timer:null,seen:new Set(),rows:[],running:false,thresholdBtc:100};
+ const status=()=>document.getElementById("whaleStatus");
+ const message=()=>document.getElementById("whaleMessage");
+ const feed=()=>document.getElementById("whaleFeed");
+ const fmt=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
+ function render(){
+  const el=feed();if(!el)return;
+  if(!state.rows.length){el.innerHTML='<div class="empty">Chưa phát hiện giao dịch mempool đạt ngưỡng 100 BTC trong phiên này. Điều này không có nghĩa là không có hoạt động cá voi trên toàn mạng.</div>';return}
+  el.innerHTML=state.rows.slice(0,15).map(x=>'<div class="result"><span class="badge">CHƯA XÁC NHẬN</span><span class="meta">'+new Date(x.seenAt).toLocaleString("vi-VN")+'</span><h3>'+fmt(x.btc)+' BTC · khoảng '+fmt(x.usd)+' USD</h3><p class="hint">Giao dịch đang chờ xác nhận · Chưa xác định được chủ ví, tuổi ví hoặc chiều nạp/rút sàn.</p><p class="tiny">TXID: <a target="_blank" rel="noopener" href="https://mempool.space/tx/'+encodeURIComponent(x.txid)+'">'+esc(x.txid)+'</a></p><p class="tiny">Đánh giá: quy mô lớn cần kiểm tra thêm; không tự suy diễn là bán tháo hay tích lũy.</p></div>').join("");
+ }
+ async function poll(){
+  try{
+   const [mr,tr]=await Promise.all([
+    fetch("https://mempool.space/api/mempool/recent",{cache:"no-store"}),
+    fetch("https://mempool.space/api/v1/prices",{cache:"no-store"})
+   ]);
+   if(!mr.ok||!tr.ok)throw Error("Nguồn mempool.space tạm thời không phản hồi");
+   const txs=await mr.json(),prices=await tr.json(),usd=Number(prices.USD)||0;
+   let fresh=0;
+   for(const tx of txs){
+    const btc=Number(tx.value)/1e8;
+    if(!tx.txid||!Number.isFinite(btc)||btc<state.thresholdBtc||state.seen.has(tx.txid))continue;
+    state.seen.add(tx.txid);state.rows.unshift({txid:tx.txid,btc,usd:btc*usd,seenAt:Date.now()});fresh++;
+    if("Notification" in window&&Notification.permission==="granted"){
+     try{new Notification("BTC Whale Radar · Giao dịch lớn",{body:fmt(btc)+" BTC (~"+fmt(btc*usd)+" USD) đang chờ xác nhận. Chưa rõ chủ ví/ý nghĩa."})}catch{}
+    }
+   }
+   state.rows=state.rows.slice(0,40);render();
+   if(status())status().textContent="ĐANG THEO DÕI";
+   if(message())message().textContent="Cập nhật "+new Date().toLocaleTimeString("vi-VN")+" · "+txs.length+" giao dịch mempool gần nhất · "+fresh+" giao dịch mới đạt ngưỡng trong lượt này. Không bao phủ toàn bộ giao dịch đã xác nhận.";
+  }catch(e){if(status())status().textContent="LỖI NGUỒN";if(message())message().textContent=e.message+" · Thử bật lại sau."; }
+ }
+ function start(){if(state.running)return;state.running=true;poll();state.timer=setInterval(poll,60000);if(status())status().textContent="ĐANG THEO DÕI";}
+ function stop(){state.running=false;if(state.timer)clearInterval(state.timer);state.timer=null;if(status())status().textContent="ĐÃ TẠM DỪNG";if(message())message().textContent="Radar đã tạm dừng. Khi ứng dụng đóng hoặc chạy nền, không có bảo đảm kiểm tra/cảnh báo."}
+ document.addEventListener("DOMContentLoaded",()=>{
+  document.getElementById("whaleStart")?.addEventListener("click",start);
+  document.getElementById("whaleStop")?.addEventListener("click",stop);
+  document.getElementById("whaleNotify")?.addEventListener("click",async()=>{
+   if(!("Notification" in window)){if(message())message().textContent="Trình duyệt này không hỗ trợ thông báo web.";return}
+   const p=await Notification.requestPermission();
+   if(message())message().textContent=p==="granted"?"Đã cho phép thông báo khi trang đang mở và trình duyệt còn hoạt động.":"Chưa cấp quyền thông báo.";
+  });
+  document.addEventListener("visibilitychange",()=>{if(document.hidden)return;if(state.running)poll()});
+ });
+})();
