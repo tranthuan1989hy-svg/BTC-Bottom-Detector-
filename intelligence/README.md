@@ -22,3 +22,13 @@ Mở trang qua HTTPS bằng Chrome, chọn menu ⋮ > Thêm vào màn hình chí
 - Không có push notification khi ứng dụng đóng.
 - Chưa tích hợp mô hình AI/LLM backend, dữ liệu giá cổ phiếu Việt Nam/quốc tế, on-chain trả phí, ETF flows, dữ liệu mạng xã hội riêng hay nguồn cần đăng nhập.
 - Không đặt API key bí mật trong mã frontend. Kết quả tìm kiếm tự động cần được kiểm chứng từ nguồn gốc.
+
+
+## BTC Whale Radar (bản đầu)
+- Mục BTC WHALE RADAR phát hiện giao dịch BTC lớn trong danh sách giao dịch mempool gần nhất của mempool.space (mặc định ngưỡng 100 BTC).
+- Kiểm tra mỗi 60 giây khi người dùng bật radar và trang đang mở; có thể xin quyền thông báo trình duyệt.
+- Hiển thị TXID, BTC và giá trị USD ước tính, thời điểm phát hiện, trạng thái chưa xác nhận và liên kết trình khám phá giao dịch.
+- Đây chỉ là luồng mempool công khai, không phải toàn bộ giao dịch on-chain; giao dịch đã xác nhận và các giao dịch không nằm trong danh sách gần nhất có thể bị bỏ sót.
+- Không nhận diện chủ ví, tuổi ví, ví ngủ đông, ví sàn hay ý định mua/bán. Không được suy diễn giao dịch lớn là cá voi bán hoặc tích lũy.
+- Muốn có cảnh báo đáng tin cậy về ví lâu năm/cá voi đã gắn nhãn và dòng tiền sàn cần tích hợp nhà cung cấp on-chain có entity labels/API qua backend an toàn. Không nhúng API key bí mật vào frontend.
+- Thông báo web chỉ hoạt động khi trình duyệt/ứng dụng còn được phép chạy; không bảo đảm cảnh báo khi PWA đóng, Android ngủ nền hoặc thiết bị tắt mạng.
