@@ -1,27 +1,29 @@
-/* BTC Bottom Detector — sentiment and liquidation data layer
- * Fear & Greed: Alternative.me public API (daily snapshot).
- * Liquidation heatmap: requires a trusted backend endpoint; never fabricate clusters.
- */
+/* Free BTC derivatives context: OKX public OI + funding, swing-liquidity risk zones (estimates only). */
 (()=>{"use strict";
-const $=id=>document.getElementById(id);const root=$("sentimentLiquidation");if(!root)return;
-const fmt=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:1});
-function mood(n){if(n<=20)return"Rất sợ hãi";if(n<=40)return"Sợ hãi";if(n<=60)return"Trung lập";if(n<=80)return"Tham lam";return"Rất tham lam"}
-async function loadFear(){const status=$("sentimentStatus"),msg=$("sentimentMessage");try{
- const r=await fetch("https://api.alternative.me/fng/?limit=7&format=json",{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);
- const j=await r.json();if(!j.data||!j.data.length)throw Error("Nguồn không trả dữ liệu");
- const d=j.data[0],n=Number(d.value),hist=j.data.slice(1,4).map(x=>Number(x.value));
- if(!Number.isFinite(n))throw Error("Giá trị không hợp lệ");
- const prior=hist.length?hist.reduce((a,b)=>a+b,0)/hist.length:null;
- $("sentimentMetrics").innerHTML='<div class="metric"><small>Fear & Greed</small><b>'+n+'/100</b></div><div class="metric"><small>Tâm lý hiện tại</small><b>'+mood(n)+'</b></div><div class="metric"><small>Trung bình 3 snapshot trước</small><b>'+(prior===null?"—":prior.toFixed(0)+"/100")+'</b></div><div class="metric"><small>Thời điểm snapshot</small><b>'+new Date(Number(d.timestamp)*1000).toLocaleDateString("vi-VN")+'</b></div>';
- status.textContent="ĐÃ CẬP NHẬT";msg.textContent="Nguồn Alternative.me · dữ liệu tâm lý theo snapshot ngày. Chỉ số thấp thể hiện sợ hãi, không tự động xác nhận đáy.";
- }catch(e){status.textContent="THIẾU DỮ LIỆU";msg.textContent="Không lấy được Fear & Greed: "+e.message+". Không thay bằng số liệu ước tính."}}
-async function loadLiq(){const out=$("liqMap"),stamp=$("liqUpdated");out.textContent="Đang kiểm tra API heatmap…";try{
- const r=await fetch("./api/btc-liquidation-map",{cache:"no-store"});if(!r.ok)throw Error("API chưa được triển khai (HTTP "+r.status+")");
- const j=await r.json();if(!j||!Array.isArray(j.upside_top_points)||!Array.isArray(j.downside_top_points)||!j.reference_price||!j.as_of)throw Error("Thiếu cấu trúc / dấu thời gian dữ liệu");
- const row=(p,side)=>p.slice(0,4).map(x=>'<div class="watchrow"><span>'+side+' · $'+fmt(x.price)+'</span><b>'+((x.distance_pct>0?"+":"")+Number(x.distance_pct).toFixed(2))+'%</b></div>').join("");
- out.innerHTML='<div class="grid"><div class="metric"><small>Giá tham chiếu</small><b>$'+fmt(j.reference_price)+'</b></div><div class="metric"><small>Khung heatmap</small><b>'+String(j.range||"—")+'</b></div></div><div style="margin-top:8px"><b>Áp lực phía trên</b>'+row(j.upside_top_points,"SHORT")+'<b>Áp lực phía dưới</b>'+row(j.downside_top_points,"LONG")+'</div>';
- stamp.textContent="As of "+new Date(j.as_of).toLocaleString("vi-VN");
- }catch(e){out.innerHTML='<div class="empty">Chưa có heatmap live được xác minh.</div>';stamp.textContent="Chưa kết nối";}}
-$("sentimentRefresh")?.addEventListener("click",loadFear);$("liqRefresh")?.addEventListener("click",loadLiq);
-loadFear();loadLiq();document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadFear();loadLiq()}});
+const $=id=>document.getElementById(id),root=$("sentimentLiquidation");if(!root)return;
+const fmt=(n,d=1)=>Number(n).toLocaleString("en-US",{maximumFractionDigits:d});
+const pct=n=>(n*100).toFixed(3)+"%";
+const mood=n=>n<=20?"Rất sợ hãi":n<=40?"Sợ hãi":n<=60?"Trung lập":n<=80?"Tham lam":"Rất tham lam";
+async function get(url){const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const j=await r.json();if(j.code!=="0"||!Array.isArray(j.data))throw Error(j.msg||"Dữ liệu OKX không hợp lệ");return j.data}
+async function loadFear(){const status=$("sentimentStatus"),msg=$("sentimentMessage");try{const r=await fetch("https://api.alternative.me/fng/?limit=7&format=json",{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const j=await r.json();if(!j.data?.length)throw Error("Không có dữ liệu");const d=j.data[0],n=+d.value,prev=j.data.slice(1,4).map(x=>+x.value),avg=prev.length?prev.reduce((a,b)=>a+b,0)/prev.length:null;$("sentimentMetrics").innerHTML='<div class="metric"><small>Fear & Greed</small><b>'+n+'/100</b></div><div class="metric"><small>Tâm lý hiện tại</small><b>'+mood(n)+'</b></div><div class="metric"><small>TB 3 snapshot trước</small><b>'+(avg===null?"—":fmt(avg,0)+"/100")+'</b></div><div class="metric"><small>Ngày snapshot</small><b>'+new Date(+d.timestamp*1000).toLocaleDateString("vi-VN")+'</b></div>';status.textContent="TÂM LÝ ĐÃ CẬP NHẬT";msg.textContent="Fear & Greed là dữ liệu tâm lý ngày, không phải tín hiệu bắt đáy độc lập."}catch(e){status.textContent="THIẾU DỮ LIỆU";msg.textContent="Fear & Greed không khả dụng: "+e.message}}
+function zones(candles,price,side){const highs=side==="up",pivots=[];for(let i=2;i<candles.length-2;i++){const v=highs?candles[i].h:candles[i].l,prev=candles.slice(i-2,i),next=candles.slice(i+1,i+3);if(highs?prev.every(x=>v>=x.h)&&next.every(x=>v>=x.h):prev.every(x=>v<=x.l)&&next.every(x=>v<=x.l))pivots.push(v)}
+const groups=[];for(const p of pivots){const g=groups.find(x=>Math.abs(x.price-p)/p<.0025);if(g){g.price=(g.price*g.count+p)/(g.count+1);g.count++}else groups.push({price:p,count:1})}
+return groups.filter(g=>highs?g.price>price*1.001:g.price<price*.999).map(g=>({...g,distance:Math.abs(g.price-price)/price})).sort((a,b)=>(b.count*2-a.distance*100)-(a.count*2-b.distance*100)).slice(0,3)}
+async function loadDerivatives(){const out=$("liqMap"),stamp=$("liqUpdated");out.innerHTML='<div class="empty">Đang lấy dữ liệu phái sinh công khai từ OKX…</div>';try{
+const [oi,fr,raw]=await Promise.all([
+get("https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=BTC-USDT-SWAP"),
+get("https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP"),
+get("https://www.okx.com/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=4H&limit=100").then(async r=>{if(!r.ok)throw Error("Nến HTTP "+r.status);const j=await r.json();if(j.code!=="0"||!j.data?.length)throw Error("Thiếu nến");return j.data.slice().reverse().filter(x=>x[8]==="1").map(x=>({h:+x[2],l:+x[3],c:+x[4]}))})
+]);
+if(!oi.length||!fr.length||raw.length<25)throw Error("Nguồn trả về chưa đủ dữ liệu");
+const current=oi.find(x=>x.instId==="BTC-USDT-SWAP")||oi[0],fund=fr[0],price=raw[raw.length-1].c,oiUsd=+(current.oiUsd||0),rate=+(fund.fundingRate||fund.settFundingRate||0);
+const upper=zones(raw,price,"up"),lower=zones(raw,price,"down");
+const oiTime=current.ts?new Date(+current.ts).toLocaleTimeString("vi-VN"):"—";
+const fundingMood=rate>.0003?"Long trả phí cao":rate<-.0003?"Short trả phí cao":"Funding cân bằng";
+const zoneRows=(arr,label)=>arr.length?arr.map((z,i)=>'<div class="watchrow"><span>'+label+' '+(i+1)+' · $'+fmt(z.price,0)+' <small style="color:#8da5bd">('+z.count+' lần tạo đỉnh/đáy gần nhau)</small></span><b>'+fmt(z.distance*100,2)+'%</b></div>').join(""):'<div class="hint">Chưa có cụm swing đủ điều kiện trong phạm vi dữ liệu.</div>';
+out.innerHTML='<div class="grid"><div class="metric"><small>Open Interest OKX SWAP</small><b>$'+fmt(oiUsd/1e9,2)+'B</b><small>Snapshot '+oiTime+'</small></div><div class="metric"><small>Funding Rate</small><b>'+pct(rate)+'</b><small>'+fundingMood+'</small></div><div class="metric"><small>Giá BTC tham chiếu</small><b>$'+fmt(price,0)+'</b></div><div class="metric"><small>Khung phân tích vùng</small><b>4H · 100 nến</b></div></div><div style="margin-top:12px"><b style="color:#ffb3a7">Phía trên · vùng có thể kích hoạt stop Short</b>'+zoneRows(upper,"Cụm đỉnh")+'<b style="display:block;margin-top:12px;color:#9ce7ca">Phía dưới · vùng có thể kích hoạt stop Long</b>'+zoneRows(lower,"Cụm đáy")+'</div><p class="hint">Đây là vùng thanh khoản kỹ thuật ước tính từ các đỉnh/đáy 4H lặp lại, KHÔNG phải bản đồ thanh lý hoặc khối lượng vị thế. Open Interest và Funding chỉ phản ánh trạng thái hợp đồng trên OKX, không cho biết chính xác giá thanh lý của từng trader.</p>';
+stamp.textContent="OKX · "+new Date().toLocaleString("vi-VN");$("sentimentStatus").textContent="OKX ĐÃ KẾT NỐI";
+}catch(e){out.innerHTML='<div class="empty">Chưa lấy được dữ liệu phái sinh miễn phí: '+e.message+'. Không tự tạo vùng thanh lý thay thế.</div>';$("sentimentStatus").textContent="OKX TẠM KHÔNG KHẢ DỤNG";stamp.textContent="Chưa cập nhật"}}
+$("sentimentRefresh")?.addEventListener("click",loadFear);$("liqRefresh")?.addEventListener("click",loadDerivatives);
+loadFear();loadDerivatives();let timer=setInterval(()=>{if(!document.hidden){loadDerivatives();loadFear()}},60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){loadDerivatives();loadFear()}});
 })();
