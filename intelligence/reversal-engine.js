@@ -91,3 +91,6 @@ async function run(){
   if(msg)msg.textContent="Đã cập nhật OKX · "+new Date().toLocaleTimeString("vi-VN")+(d?" · Có OI/Funding":" · Thiếu OI/Funding, không cộng điểm phái sinh");
  }catch(e){if(msg)msg.textContent="Không lấy được dữ liệu: "+e.message+". Giữ nguyên kết quả trước đó và thử lại.";}
 };
+run();state.timer=setInterval(()=>{if(!document.hidden)run()},60000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)run()});
+})();
