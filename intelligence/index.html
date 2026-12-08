@@ -108,7 +108,8 @@ footer{color:#718ba4;font-size:10px;padding:24px 8px;text-align:center}
 <div class="voice-status" id="whaleMessage" aria-live="polite">Radar chỉ chạy khi trang ứng dụng đang mở và có kết nối mạng.</div>
 <div id="whaleFeed"><div class="empty">Chưa có giao dịch lớn được phát hiện trong phiên này.</div></div>
 <div class="journal"><b>Phân tích và cách diễn giải</b><p class="hint">Một giao dịch lớn chưa đủ chứng minh cá voi mua hoặc bán. Chuyển BTC giữa ví cá nhân, ví lưu ký, ví sàn và giao dịch gom UTXO có thể tạo ra con số lớn mà không phát sinh áp lực mua/bán tương ứng. Chỉ kết luận nạp sàn/rút sàn khi địa chỉ được nguồn đáng tin cậy gắn nhãn.</p><p class="hint">Để cảnh báo ví lâu năm (ví ngủ đông, ví cá voi đã xác minh), cần bổ sung nhà cung cấp on-chain có nhãn thực thể/API và backend giữ khóa API an toàn. Không đặt API key bí mật trong ứng dụng frontend.</p></div>
-</section><div class="card"><div class="head"><b>Phân tích phản ứng giá BTC</b><span class="tiny">OKX · 1H / 4H</span></div><div id="btcAnalysis" class="empty">Tra cứu BTC để phân tích nến và volume.</div></div>
+</section><section class="card" id="bottomEngine"><div class="head"><b>AI REVERSAL ENGINE V2</b><span class="badge">ĐANG TẢI DỮ LIỆU</span></div><div class="empty">Đang khởi động bộ máy đánh giá đáy BTC…</div></section>
+<div class="card"><div class="head"><b>Phân tích phản ứng giá BTC</b><span class="tiny">OKX · 1H / 4H</span></div><div id="btcAnalysis" class="empty">Tra cứu BTC để phân tích nến và volume.</div></div>
 <div class="card"><div class="head"><b>Tóm tắt tra cứu</b><span class="status" id="state">Chưa tìm kiếm</span></div><p id="summary" class="hint">Kết quả sẽ được tổng hợp từ các nguồn công khai. Hệ thống hiển thị riêng dữ kiện, nguồn và giới hạn dữ liệu; không tự bịa số liệu khi không truy cập được.</p><div class="grid" id="facts"></div></div>
 <div class="card"><div class="head"><b>Tin tức và tài liệu liên quan</b><span class="tiny" id="count">0 nguồn</span></div><div id="news" class="empty">Hãy nhập nội dung để bắt đầu tra cứu.</div></div>
 <div class="card"><b>Thông tin nền / bách khoa</b><div id="wiki" class="empty">Chưa có dữ liệu.</div></div>
@@ -120,4 +121,4 @@ footer{color:#718ba4;font-size:10px;padding:24px 8px;text-align:center}
 
 
 <footer>BTC Bottom Detector · Market Intelligence · Dữ liệu từ nguồn công khai</footer>
-</main><script src="./app.js"></script></body></html>
+</main><script src="./app.js"></script><script src="./reversal-engine.js"></script></body></html>
