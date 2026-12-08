@@ -6,7 +6,7 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const box=$("bottomEngine"); if(!box)return;
-const state={last:null,timer:null,lastAlert:""};
+const state={last:null,timer:null,lastAlert:"",prevOi:null};
 const fmt=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
 const pct=n=>(n*100).toFixed(1)+"%";
 const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -40,9 +40,9 @@ function analyze(a,label){
  if(breakdown)score=Math.max(0,score-25);
  return {label,price:x.c,support,resistance,rsi,volRatio,bodyRatio,lowerRatio,upperRatio,score,available,features,breakdown,breakout,barTime:x.t};
 }
-function render(a,b){
+function render(a,b,d){
  const all=[a,b].filter(Boolean),score=all.length?Math.round(all.reduce((s,x)=>s+x.score,0)/all.length):0;
- const f=all.map(x=>x.features);
+ const f=all.map(x=>x.features);\n const oiSupport=!!(d&&d.oiChangePct!==null&&d.oiChangePct>0.1&&all.some(x=>x.features.supportHold||x.features.rejection||x.features.absorption));\n const fundingCrowded=!!(d&&d.fundingRate>0.0005);\n if(oiSupport)score=Math.min(100,score+5);
  const has=(k)=>f.some(z=>z[k]),both=(k)=>f.length===2&&f.every(z=>z[k]);
  const confirm=both("breakout")&&both("supportHold")&&(both("absorption")||both("rejection"));
  const forming=score>=60&&has("supportHold")&&(has("absorption")||has("rejection"))&&has("sellExhaustion")&&!all.some(x=>x.breakdown);
@@ -55,23 +55,35 @@ function render(a,b){
  ["Lực bán suy yếu",has("sellExhaustion")],
  ["Hấp thụ lực bán",has("absorption")],
  ["Giữ được vùng hỗ trợ",has("supportHold")],
- ["Đóng nến vượt kháng cự",both("breakout")]
+ ["Đóng nến vượt kháng cự",both("breakout")],["OI tăng cùng phản ứng tại hỗ trợ",oiSupport],["Funding dương cao · cảnh giác Long đông",fundingCrowded]
  ];
  const rows=all.map(x=>'<div class="metric"><small>Khung '+x.label+'</small><b>'+fmt(x.price)+' USDT</b><small>Điểm '+x.score+'/100 · RSI '+x.rsi.toFixed(1)+' · Volume '+x.volRatio.toFixed(2)+'× TB19</small><small>Hỗ trợ gần: '+fmt(x.support)+' · Kháng cự: '+fmt(x.resistance)+'</small><small>Râu dưới '+pct(x.lowerRatio)+' · Thân nến '+pct(x.bodyRatio)+'</small></div>').join("");
  const list=conditions.map(([t,ok])=>'<div class="watchrow"><span>'+t+'</span><b style="color:'+(ok?"#4bd4a2":"#8da5bd")+'">'+(ok?"ĐẠT":"CHƯA ĐẠT")+'</b></div>').join("");
- const warnings=all.some(x=>x.breakdown)?"CẢNH BÁO: Có khung thời gian đóng dưới đáy 20 nến kèm volume cao. Tạm khóa kết luận tạo đáy.":confirm?"Hai khung cùng vượt kháng cự với volume xác nhận; đây là xác nhận kỹ thuật theo quy tắc, không bảo đảm giá tiếp tục tăng.":forming?"Nhiều dấu hiệu tạo đáy đồng thuận, nhưng cần theo dõi nến tiếp theo và tránh coi đây là đáy chắc chắn.":"Chưa đủ bằng chứng đồng thuận. Theo dõi phản ứng giá tại hỗ trợ; không suy diễn điểm số thành xác suất tăng.";
- box.innerHTML='<div class="journal"><div class="journal-head"><b>AI REVERSAL ENGINE V2 · ĐÁNH GIÁ TỰ ĐỘNG</b><span class="badge" id="bottomUpdated">VỪA CẬP NHẬT</span></div><div style="margin:12px 0;padding:15px;border:1px solid '+color+'55;border-radius:13px;background:#0a1928"><small class="hint">TRẠNG THÁI HIỆN TẠI</small><div style="font-size:22px;font-weight:850;color:'+color+'">'+label+'</div><div style="font-size:30px;font-weight:850">'+score+'<small style="font-size:12px;color:#8da5bd"> / 100 · điểm quy tắc, không phải xác suất</small></div></div><div class="grid">'+rows+'</div><div style="margin-top:12px"><b>Kiểm tra điều kiện đảo chiều</b>'+list+'</div><p class="hint" style="margin-top:12px">'+esc(warnings)+'</p><p class="hint">Cập nhật: '+new Date().toLocaleString("vi-VN")+'. Nến chưa đóng bị loại. Dữ liệu chỉ gồm OHLCV OKX; chưa có xác nhận ETF, ví cá voi đã gắn nhãn hoặc dữ liệu on-chain trả phí. Các nguồn thiếu không được tính là tín hiệu tích cực.</p><div class="voice-actions"><button id="bottomRefresh" class="voice-main">↻ Cập nhật ngay</button><button id="bottomNotify" class="secondary">🔔 Cho phép cảnh báo</button></div><div class="voice-status" id="bottomMsg">Tự kiểm tra mỗi 60 giây khi trang ứng dụng đang mở.</div></div>';
+ const derivLine=d?(" | OI "+fmt(d.oiUsd/1e9)+"B USD · biến động snapshot "+(d.oiChangePct===null?"chưa đủ mẫu":d.oiChangePct.toFixed(3)+"%")+" · Funding "+(d.fundingRate*100).toFixed(4)+"%"):" | OI/Funding chưa khả dụng";\n const warnings=all.some(x=>x.breakdown)?"CẢNH BÁO: Có khung thời gian đóng dưới đáy 20 nến kèm volume cao. Tạm khóa kết luận tạo đáy.":confirm?"Hai khung cùng vượt kháng cự với volume xác nhận; đây là xác nhận kỹ thuật theo quy tắc, không bảo đảm giá tiếp tục tăng.":forming?"Nhiều dấu hiệu tạo đáy đồng thuận, nhưng cần theo dõi nến tiếp theo và tránh coi đây là đáy chắc chắn.":"Chưa đủ bằng chứng đồng thuận. Theo dõi phản ứng giá tại hỗ trợ; không suy diễn điểm số thành xác suất tăng.";
+ box.innerHTML='<div class="journal"><div class="journal-head"><b>AI REVERSAL ENGINE V3 · ĐÁNH GIÁ ĐA TÍN HIỆU</b><span class="badge" id="bottomUpdated">VỪA CẬP NHẬT</span></div><div style="margin:12px 0;padding:15px;border:1px solid '+color+'55;border-radius:13px;background:#0a1928"><small class="hint">TRẠNG THÁI HIỆN TẠI</small><div style="font-size:22px;font-weight:850;color:'+color+'">'+label+'</div><div style="font-size:30px;font-weight:850">'+score+'<small style="font-size:12px;color:#8da5bd"> / 100 · điểm quy tắc, không phải xác suất</small></div></div><div class="grid">'+rows+'</div><div style="margin-top:12px"><b>Kiểm tra điều kiện đảo chiều</b>'+list+'</div><p class="hint" style="margin-top:12px">'+esc(warnings)+'</p><p class="hint">Cập nhật: '+new Date().toLocaleString("vi-VN")+'. Nến chưa đóng bị loại. Dữ liệu gồm OHLCV và OI/Funding công khai OKX nếu khả dụng.'+esc(derivLine)+'. OI tăng không tự chứng minh hấp thụ hay phe mua; chỉ cộng điểm nhỏ khi đồng thời có phản ứng tại hỗ trợ. Chưa có xác nhận ETF hoặc ví cá voi gắn nhãn.</p><div class="voice-actions"><button id="bottomRefresh" class="voice-main">↻ Cập nhật ngay</button><button id="bottomNotify" class="secondary">🔔 Cho phép cảnh báo</button></div><div class="voice-status" id="bottomMsg">Tự kiểm tra mỗi 60 giây khi trang ứng dụng đang mở.</div></div>';
  $("bottomRefresh")?.addEventListener("click",run);
  $("bottomNotify")?.addEventListener("click",async()=>{if(!("Notification"in window)){$("bottomMsg").textContent="Trình duyệt không hỗ trợ thông báo.";return}const p=await Notification.requestPermission();$("bottomMsg").textContent=p==="granted"?"Đã bật thông báo khi trang còn hoạt động.":"Chưa cấp quyền thông báo.";});
  const key=label+":"+Math.floor(score/10);
  if((confirm||forming)&&key!==state.lastAlert&&"Notification"in window&&Notification.permission==="granted"){try{new Notification("BTC Bottom Detector · "+label,{body:"Điểm quy tắc "+score+"/100. Mở ứng dụng để xem các điều kiện và rủi ro."})}catch{}state.lastAlert=key;}
  state.last={a,b,score,label};
 }
-async function run(){
- const msg=$("bottomMsg");if(msg)msg.textContent="Đang lấy dữ liệu nến OKX 1H và 4H…";
- try{const [h1,h4]=await Promise.all([candles("1H"),candles("4H")]);render(analyze(h1,"1H"),analyze(h4,"4H"));const m=$("bottomMsg");if(m)m.textContent="Đã cập nhật tự động từ OKX · "+new Date().toLocaleTimeString("vi-VN");}
- catch(e){if(msg)msg.textContent="Không lấy được dữ liệu: "+e.message+". Giữ nguyên kết quả trước đó và thử lại."; }
+async function getDerivatives(){
+ try{
+  const [oj,fj]=await Promise.all([
+   fetch("https://www.okx.com/api/v5/public/open-interest?instType=SWAP&instId=BTC-USDT-SWAP",{cache:"no-store"}).then(r=>r.json()),
+   fetch("https://www.okx.com/api/v5/public/funding-rate?instId=BTC-USDT-SWAP",{cache:"no-store"}).then(r=>r.json())
+  ]);
+  if(oj.code!=="0"||fj.code!=="0"||!oj.data?.[0]||!fj.data?.[0])throw Error("Thiếu OI/Funding");
+  const oi=+(oj.data[0].oiUsd||0),funding=+(fj.data[0].fundingRate||0);
+  const change=state.prevOi?((oi-state.prevOi)/state.prevOi)*100:null;state.prevOi=oi;
+  return {oiUsd:oi,oiChangePct:change,fundingRate:funding};
+ }catch(e){return null}
 }
-run();state.timer=setInterval(()=>{if(!document.hidden)run()},60000);
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)run()});
-})();
+async function run(){
+ const msg=$("bottomMsg");if(msg)msg.textContent="Đang lấy nến 1H/4H và dữ liệu phái sinh OKX…";
+ try{
+  const [h1,h4,d]=await Promise.all([candles("1H"),candles("4H"),getDerivatives()]);
+  render(analyze(h1,"1H"),analyze(h4,"4H"),d);
+  if(msg)msg.textContent="Đã cập nhật OKX · "+new Date().toLocaleTimeString("vi-VN")+(d?" · Có OI/Funding":" · Thiếu OI/Funding, không cộng điểm phái sinh");
+ }catch(e){if(msg)msg.textContent="Không lấy được dữ liệu: "+e.message+". Giữ nguyên kết quả trước đó và thử lại.";}
+};
