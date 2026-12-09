@@ -1,0 +1,126 @@
+/* Trading Range Detector — OKX confirmed candles only. Heuristic analysis, no fabricated OHLCV. */
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const API = "https://www.okx.com";
+  const fmt = n => Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
+  const pct = n => (n*100).toFixed(2)+"%";
+  const stateText = (id, value) => { const el=$(id); if(el) el.textContent=value; };
+  const avg = a => a.length ? a.reduce((s,x)=>s+x,0)/a.length : 0;
+  const candleRange = x => Math.max(x.h-x.l,1e-9);
+  const body = x => Math.abs(x.c-x.o);
+  const isUp = x => x.c>x.o;
+  const isDown = x => x.c<x.o;
+
+  async function candles(bar, limit=100) {
+    const url=API+"/api/v5/market/candles?instId=BTC-USDT&bar="+bar+"&limit="+limit;
+    const res=await fetch(url,{cache:"no-store"});
+    if(!res.ok) throw new Error("OKX HTTP "+res.status);
+    const json=await res.json();
+    if(json.code!=="0") throw new Error(json.msg||"OKX API error");
+    return (json.data||[])
+      .filter(x=>x[8]==="1")
+      .map(x=>({ts:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],v:+x[5]}))
+      .sort((a,b)=>a.ts-b.ts);
+  }
+
+  function analyze(data, label, windowSize) {
+    if(data.length<45) return {label,error:"Chưa đủ 45 nến đã đóng."};
+    const end=data.length, zone=data.slice(-windowSize), before=data.slice(-windowSize-20,-windowSize);
+    const high=Math.max(...zone.map(x=>x.h)), low=Math.min(...zone.map(x=>x.l));
+    const height=high-low, last=zone[zone.length-1], mid=(high+low)/2;
+    const atr=avg(data.slice(-15).map(candleRange));
+    const tol=Math.max(height*.16,atr*.22);
+    const topTouches=zone.filter(x=>high-x.h<=tol).length;
+    const bottomTouches=zone.filter(x=>x.l-low<=tol).length;
+    const rangePct=height/Math.max(last.c,1);
+    const prevHeight=before.length?Math.max(...before.map(x=>x.h))-Math.min(...before.map(x=>x.l)):0;
+    const compressed=prevHeight>0&&height<prevHeight*.88;
+    const enoughTouches=topTouches>=2&&bottomTouches>=2;
+    const compact=height<=atr*6.5;
+    const valid=enoughTouches&&compact&&rangePct<.055;
+    const baseVol=avg(before.map(x=>x.v));
+    const zoneVol=avg(zone.map(x=>x.v));
+    const volumeRatio=baseVol?zoneVol/baseVol:null;
+    const drying=volumeRatio!==null&&volumeRatio<.82;
+    const highVolRed=zone.filter(x=>isDown(x)&&baseVol>0&&x.v>baseVol*1.15);
+    const highVolGreen=zone.filter(x=>isUp(x)&&baseVol>0&&x.v>baseVol*1.15);
+    const redEffort=avg(highVolRed.map(x=>body(x)/candleRange(x)));
+    const greenEffort=avg(highVolGreen.map(x=>body(x)/candleRange(x)));
+    const supportHeld=last.c>low+height*.28;
+    const resistanceHeld=last.c<high-height*.28;
+    const sellAbsorb=highVolRed.length>=2&&redEffort<.48&&bottomTouches>=2&&supportHeld;
+    const buyAbsorb=highVolGreen.length>=2&&greenEffort<.48&&topTouches>=2&&resistanceHeld;
+    const nearTop=last.c>=low+height*.72, nearBottom=last.c<=low+height*.28;
+    const upVol=avg(zone.filter(isUp).map(x=>x.v));
+    const downVol=avg(zone.filter(isDown).map(x=>x.v));
+    const directionalRatio=downVol?upVol/downVol:(upVol?9:1);
+    const closeOutsideUp=last.c>high;
+    const closeOutsideDown=last.c<low;
+    const lastBody=body(last)/candleRange(last);
+    const breakoutUp=closeOutsideUp&&last.v>baseVol*1.35&&lastBody>.45;
+    const breakoutDown=closeOutsideDown&&last.v>baseVol*1.35&&lastBody>.45;
+    const priorTrend=data.slice(-windowSize-8,-windowSize);
+    const trendMove=priorTrend.length?(last.c-priorTrend[0].c)/priorTrend[0].c:0;
+    const position=Math.max(0,Math.min(100,(last.c-low)/Math.max(height,1e-9)*100));
+    let bias="CÂN BẰNG — CHƯA RÕ HƯỚNG", biasClass="warn", reasons=[];
+    let upScore=0,downScore=0;
+    if(sellAbsorb){upScore+=3;reasons.push("Nhiều nến đỏ volume cao nhưng hiệu quả giảm giá thấp; vùng đáy đang được giữ.")}
+    if(buyAbsorb){downScore+=3;reasons.push("Nhiều nến xanh volume cao nhưng hiệu quả tăng giá thấp; vùng đỉnh đang bị hấp thụ.")}
+    if(directionalRatio>1.25){upScore++;reasons.push("Volume trung bình nến tăng trội hơn nến giảm.")}
+    if(directionalRatio<.8){downScore++;reasons.push("Volume trung bình nến giảm trội hơn nến tăng.")}
+    if(drying){reasons.push("Volume trong vùng thấp hơn nền 20 nến trước: lực giao dịch đang co lại.")}
+    if(compressed){reasons.push("Biên độ vùng mới co hẹp so với vùng liền trước.")}
+    if(nearBottom&&sellAbsorb){upScore++;reasons.push("Giá ở nửa dưới vùng nhưng lực bán không đẩy giá đi xa.")}
+    if(nearTop&&buyAbsorb){downScore++;reasons.push("Giá ở nửa trên vùng nhưng lực mua không đẩy giá đi xa.")}
+    if(breakoutUp){bias="PHÁ VỠ LÊN — CÓ XÁC NHẬN BAN ĐẦU";biasClass="good";upScore+=4;reasons.push("Nến đã đóng trên cạnh trên, volume >1,35 lần nền và thân nến đủ lớn. Chờ retest để xác nhận bền vững.")}
+    else if(breakoutDown){bias="PHÁ VỠ XUỐNG — CÓ XÁC NHẬN BAN ĐẦU";biasClass="bad";downScore+=4;reasons.push("Nến đã đóng dưới cạnh dưới, volume >1,35 lần nền và thân nến đủ lớn.")}
+    else if(upScore>=3&&upScore>downScore){bias="NGHIÊNG TĂNG — CÓ DẤU HIỆU HẤP THỤ BÁN";biasClass="good"}
+    else if(downScore>=3&&downScore>upScore){bias="NGHIÊNG GIẢM — CÓ DẤU HIỆU HẤP THỤ MUA";biasClass="bad"}
+    else if(drying&&compressed){bias="CO HẸP — CHỜ PHÁ VỠ";biasClass="warn"}
+    if(!reasons.length)reasons.push("Chưa có bằng chứng volume và phản ứng giá đủ rõ để nghiêng về bên mua hoặc bên bán.");
+    const boxLabel=valid?"ĐÃ PHÁT HIỆN VÙNG DAO ĐỘNG":"CHƯA ĐỦ ĐIỀU KIỆN TẠO KHUNG";
+    return {label,valid,boxLabel,high,low,mid,height,rangePct,topTouches,bottomTouches,position,volumeRatio,drying,compressed,sellAbsorb,buyAbsorb,upScore,downScore,bias,biasClass,reasons,trendMove,last,baseVol,windowSize,breakoutUp,breakoutDown};
+  }
+
+  function render(a) {
+    const prefix=a.label==="1H"?"r1":"r4";
+    stateText(prefix+"Status",a.error||a.boxLabel);
+    const status=$(prefix+"Status");
+    if(status) status.className="signal "+(a.valid?"good":"warn");
+    if(a.error){["High","Low","Mid","Width","Pos","Vol","Touches","Bias","Reasons"].forEach(k=>stateText(prefix+k,"--"));return;}
+    stateText(prefix+"High",a.valid?fmt(a.high):"--");
+    stateText(prefix+"Low",a.valid?fmt(a.low):"--");
+    stateText(prefix+"Mid",a.valid?fmt(a.mid):"--");
+    stateText(prefix+"Width",a.valid?pct(a.rangePct):"--");
+    stateText(prefix+"Pos",a.valid?Math.round(a.position)+"%":"--");
+    stateText(prefix+"Vol",a.volumeRatio===null?"Thiếu nền":a.volumeRatio.toFixed(2)+"×");
+    stateText(prefix+"Touches",a.topTouches+" đỉnh / "+a.bottomTouches+" đáy");
+    stateText(prefix+"Bias",a.bias);
+    const bias=$(prefix+"Bias"); if(bias) bias.className=a.biasClass;
+    const bar=$(prefix+"RangeBar");
+    if(bar){bar.style.setProperty("--pos",a.valid?a.position+"%":"50%");bar.style.opacity=a.valid?"1":".25";}
+    stateText(prefix+"Reasons",a.reasons.join(" "));
+  }
+
+  async function refreshRange() {
+    const status=$("rangeUpdated");
+    if(status) status.textContent="Đang lấy nến đã đóng từ OKX…";
+    try {
+      const [one,four]=await Promise.all([candles("1H"),candles("4H")]);
+      render(analyze(one,"1H",16));
+      render(analyze(four,"4H",12));
+      if(status) status.textContent="Cập nhật "+new Date().toLocaleString("vi-VN")+" · Chỉ dùng nến đã đóng · OKX";
+    } catch(e) {
+      if(status) status.textContent="Không lấy được dữ liệu Trading Range: "+e.message;
+      console.error("Trading Range Detector",e);
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded",()=>{
+    const btn=$("rangeRefresh");
+    if(btn) btn.addEventListener("click",refreshRange);
+    refreshRange();
+    setInterval(refreshRange,60000);
+  });
+})();
