@@ -131,6 +131,24 @@
     stateText(prefix+"Reasons",a.reasons.join(" "));
   }
 
+  function renderAlignment(items) {
+    const up=items.filter(x=>x.biasClass==="good").map(x=>x.label);
+    const down=items.filter(x=>x.biasClass==="bad").map(x=>x.label);
+    const microUp=up.includes("5M")&&up.includes("15M");
+    const microDown=down.includes("5M")&&down.includes("15M");
+    let title="CÁC KHUNG CHƯA ĐỒNG THUẬN", detail="Chưa có đủ đồng thuận đa khung. Ưu tiên chờ nến đóng và quan sát phản ứng tại biên vùng.";
+    let cls="warn";
+    if(microUp&&!up.includes("1H")&&!up.includes("4H")) detail="5m và 15m đang nghiêng tăng, nhưng 1H/4H chưa xác nhận: có thể chỉ là nhịp hồi ngắn.";
+    else if(microDown&&!down.includes("1H")&&!down.includes("4H")) detail="5m và 15m đang nghiêng giảm, nhưng 1H/4H chưa xác nhận: cảnh giác áp lực ngắn hạn, chưa kết luận xu hướng lớn.";
+    else if(up.includes("15M")&&up.includes("1H")&&up.includes("4H")){title="ĐỒNG THUẬN TĂNG ĐA KHUNG";detail="15m, 1H và 4H cùng nghiêng tăng. Chờ retest và kiểm tra volume trước khi coi là xác nhận bền vững.";cls="good";}
+    else if(down.includes("15M")&&down.includes("1H")&&down.includes("4H")){title="ĐỒNG THUẬN GIẢM ĐA KHUNG";detail="15m, 1H và 4H cùng nghiêng giảm. Rủi ro tiếp diễn xu hướng giảm đang cao hơn.";cls="bad";}
+    else if(up.includes("5M")&&!up.includes("15M")) detail="Mới có tín hiệu nghiêng tăng ở 5m. Chờ 15m đóng nến để lọc nhiễu.";
+    else if(down.includes("5M")&&!down.includes("15M")) detail="Mới có tín hiệu nghiêng giảm ở 5m. Chờ 15m đóng nến để lọc nhiễu.";
+    stateText("rangeAlignmentTitle",title);stateText("rangeAlignmentDetail",detail);
+    const el=$("rangeAlignmentTitle");if(el)el.className="signal "+cls;
+    stateText("rangeAlignmentVotes","Nghiêng tăng: "+(up.join(", ")||"không khung nào")+" · Nghiêng giảm: "+(down.join(", ")||"không khung nào"));
+  }
+
   async function refreshRange() {
     const status=$("rangeUpdated");
     if(status) status.textContent="Đang lấy nến đã đóng từ OKX…";
@@ -138,10 +156,12 @@
       const [five,fifteen,one,four]=await Promise.all([
         candles("5m",120), candles("15m",120), candles("1H",100), candles("4H",100)
       ]);
-      render(analyze(five,"5M",24));
-      render(analyze(fifteen,"15M",16));
-      render(analyze(one,"1H",16));
-      render(analyze(four,"4H",12));
+      const analyses=[
+        analyze(five,"5M",24), analyze(fifteen,"15M",16),
+        analyze(one,"1H",16), analyze(four,"4H",12)
+      ];
+      analyses.forEach(render);
+      renderAlignment(analyses.filter(x=>!x.error));
       if(status) status.textContent="Cập nhật "+new Date().toLocaleString("vi-VN")+" · Chỉ dùng nến đã đóng · OKX";
     } catch(e) {
       if(status) status.textContent="Không lấy được dữ liệu Trading Range: "+e.message;
