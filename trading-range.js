@@ -111,7 +111,7 @@
   }
 
   function render(a) {
-    const prefix=a.label==="1H"?"r1":"r4";
+    const prefix=({ "5M":"r5m", "15M":"r15m", "1H":"r1", "4H":"r4" })[a.label];
     renderChart(a,prefix);
     stateText(prefix+"Status",a.error||a.boxLabel);
     const status=$(prefix+"Status");
@@ -135,7 +135,11 @@
     const status=$("rangeUpdated");
     if(status) status.textContent="Đang lấy nến đã đóng từ OKX…";
     try {
-      const [one,four]=await Promise.all([candles("1H"),candles("4H")]);
+      const [five,fifteen,one,four]=await Promise.all([
+        candles("5m",120), candles("15m",120), candles("1H",100), candles("4H",100)
+      ]);
+      render(analyze(five,"5M",24));
+      render(analyze(fifteen,"15M",16));
       render(analyze(one,"1H",16));
       render(analyze(four,"4H",12));
       if(status) status.textContent="Cập nhật "+new Date().toLocaleString("vi-VN")+" · Chỉ dùng nến đã đóng · OKX";
