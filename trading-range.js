@@ -81,11 +81,38 @@
     else if(drying&&compressed){bias="CO HẸP — CHỜ PHÁ VỠ";biasClass="warn"}
     if(!reasons.length)reasons.push("Chưa có bằng chứng volume và phản ứng giá đủ rõ để nghiêng về bên mua hoặc bên bán.");
     const boxLabel=valid?"ĐÃ PHÁT HIỆN VÙNG DAO ĐỘNG":"CHƯA ĐỦ ĐIỀU KIỆN TẠO KHUNG";
-    return {label,valid,boxLabel,high,low,mid,height,rangePct,topTouches,bottomTouches,position,volumeRatio,drying,compressed,sellAbsorb,buyAbsorb,upScore,downScore,bias,biasClass,reasons,trendMove,last,baseVol,windowSize,breakoutUp,breakoutDown};
+    return {label,valid,boxLabel,high,low,mid,height,rangePct,topTouches,bottomTouches,position,volumeRatio,drying,compressed,sellAbsorb,buyAbsorb,upScore,downScore,bias,biasClass,reasons,trendMove,last,baseVol,windowSize,breakoutUp,breakoutDown,chartData:data.slice(-42)};
+  }
+
+  function renderChart(a, prefix) {
+    const el=$(prefix+"Chart");
+    if(!el||!a.chartData||!a.chartData.length)return;
+    const data=a.chartData, W=640, H=220, top=12, bottom=166, volTop=178, volBottom=210;
+    const lo=Math.min(...data.map(x=>x.l)), hi=Math.max(...data.map(x=>x.h)), span=Math.max(hi-lo,1e-9);
+    const maxV=Math.max(...data.map(x=>x.v),1), step=W/data.length, candleW=Math.max(3,step*.56);
+    const y=v=>top+(hi-v)/span*(bottom-top);
+    const zoneStart=Math.max(0,data.length-a.windowSize);
+    let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Biểu đồ nến và khung dao động '+a.label+'" xmlns="http://www.w3.org/2000/svg">';
+    [0,.25,.5,.75,1].forEach(t=>{const yy=top+t*(bottom-top);s+='<line x1="0" y1="'+yy+'" x2="'+W+'" y2="'+yy+'" stroke="#31445b" stroke-width="1" opacity=".55"/>';});
+    data.forEach((x,i)=>{
+      const cx=(i+.5)*step, up=x.c>=x.o, color=up?"#20c997":"#ff6577", y1=y(Math.max(x.o,x.c)), y2=y(Math.min(x.o,x.c)), bh=Math.max(1.5,y2-y1);
+      s+='<line x1="'+cx+'" y1="'+y(x.h)+'" x2="'+cx+'" y2="'+y(x.l)+'" stroke="'+color+'" stroke-width="1.4"/>';
+      s+='<rect x="'+(cx-candleW/2)+'" y="'+y1+'" width="'+candleW+'" height="'+bh+'" rx="1" fill="'+color+'"/>';
+      const vh=(x.v/maxV)*(volBottom-volTop);
+      s+='<rect x="'+(cx-candleW/2)+'" y="'+(volBottom-vh)+'" width="'+candleW+'" height="'+vh+'" fill="'+color+'" opacity=".48"/>';
+    });
+    if(a.valid){
+      const zx=zoneStart*step, zw=(data.length-zoneStart)*step;
+      s+='<rect x="'+zx+'" y="'+y(a.high)+'" width="'+zw+'" height="'+Math.max(1,y(a.low)-y(a.high))+'" fill="#65a8ff" fill-opacity=".10" stroke="#65a8ff" stroke-width="2" stroke-dasharray="5 3"/>';
+      s+='<line x1="'+zx+'" y1="'+y(a.mid)+'" x2="'+W+'" y2="'+y(a.mid)+'" stroke="#f5c451" stroke-width="1" stroke-dasharray="4 4"/>';
+      s+='<text x="'+(zx+6)+'" y="'+Math.max(10,y(a.high)-5)+'" fill="#9bc5ff" font-size="10">VÙNG DAO ĐỘNG</text>';
+    }
+    s+='</svg>';el.innerHTML=s;
   }
 
   function render(a) {
     const prefix=a.label==="1H"?"r1":"r4";
+    renderChart(a,prefix);
     stateText(prefix+"Status",a.error||a.boxLabel);
     const status=$(prefix+"Status");
     if(status) status.className="signal "+(a.valid?"good":"warn");
