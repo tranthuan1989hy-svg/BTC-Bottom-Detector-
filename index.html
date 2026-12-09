@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1220">
-<meta name="description" content="BTC Săn Đáy - theo dõi BTC/USDT trên OKX, phân tích 5m, 15m, 1H và 4H.">
+<meta name="description" content="BTC Săn Đáy - theo dõi BTC/USDT trên OKX, phân tích 5m, 15m, 1D và 1W.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>BTC Săn Đáy</title>
@@ -20,15 +20,18 @@ header{padding:22px 18px 14px;position:sticky;top:0;background:#08111fee;backdro
 <header><div class="headrow"><div><div class="brand">BTC BOTTOM DETECTOR</div><h1>BTC Săn Đáy</h1></div><span class="pill" id="status">Đang kết nối…</span></div></header>
 <main>
 <section class="card"><div class="label">BTC / USDT · OKX Spot</div><div class="headrow"><div class="price" id="price">--</div><span class="pill" id="change">24H --</span></div><div class="note" id="updated">Chưa có dữ liệu</div></section>
-<section class="card"><h2 class="section">Tín hiệu tổng hợp</h2><div class="signal warn" id="signal">ĐANG PHÂN TÍCH</div><p class="note" id="signalText">Đang tải dữ liệu nến 1H và 4H…</p><div class="bar"><i id="scoreBar" style="width:0%"></i></div><div class="row"><span>Điểm tín hiệu</span><b id="score">--/100</b></div><div class="row"><span>Điều kiện xác nhận</span><b id="checks">--</b></div></section>
-<section class="card"><h2 class="section">Phân tích khung 1H</h2><div class="grid">
-<div class="metric"><small>RSI 14</small><strong id="rsi1">--</strong></div><div class="metric"><small>MACD histogram</small><strong id="macd1">--</strong></div><div class="metric"><small>Volume / TB20</small><strong id="vol1">--</strong></div><div class="metric"><small>Nến rút chân</small><strong id="wick1">--</strong></div></div></section>
-<section class="card"><h2 class="section">Xu hướng khung 4H</h2><div class="grid">
-<div class="metric"><small>RSI 14</small><strong id="rsi4">--</strong></div><div class="metric"><small>MACD histogram</small><strong id="macd4">--</strong></div><div class="metric"><small>EMA 20 / 50</small><strong id="ema4">--</strong></div><div class="metric"><small>Cấu trúc giá</small><strong id="structure">--</strong></div></div></section>
+<section class="card"><h2 class="section">Tín hiệu tổng hợp</h2><div class="signal warn" id="signal">ĐANG PHÂN TÍCH</div><p class="note" id="signalText">Đang tải dữ liệu nến 1D và 1W…</p><div class="bar"><i id="scoreBar" style="width:0%"></i></div><div class="row"><span>Điểm tín hiệu</span><b id="score">--/100</b></div><div class="row"><span>Điều kiện xác nhận</span><b id="checks">--</b></div></section>
+<section class="card"><h2 class="section">Xu hướng chính · 1 ngày / 1 tuần</h2>
+<div class="grid">
+<div class="metric"><small>RSI 1D</small><strong id="rsi1d">--</strong></div><div class="metric"><small>MACD 1D</small><strong id="macd1d">--</strong></div>
+<div class="metric"><small>EMA20 / EMA50 · 1D</small><strong id="ema1d">--</strong></div><div class="metric"><small>Cấu trúc 1D</small><strong id="trend1d">--</strong></div>
+<div class="metric"><small>RSI 1W</small><strong id="rsi1w">--</strong></div><div class="metric"><small>MACD 1W</small><strong id="macd1w">--</strong></div>
+<div class="metric"><small>EMA20 / EMA50 · 1W</small><strong id="ema1w">--</strong></div><div class="metric"><small>Cấu trúc 1W</small><strong id="trend1w">--</strong></div>
+</div><p class="note">1D cho biết xu hướng vài ngày gần đây; 1W xác định bối cảnh lớn hơn. Hai khung này là bộ lọc chính, không dùng tín hiệu 5m đơn lẻ để kết luận đảo chiều.</p></section>
 <section class="card" id="tradingRange">
 <h2 class="section">Vùng cân bằng cung – cầu</h2>
 <p class="note">Tự phát hiện vùng giá đi ngang trên nến OKX đã đóng. Phân tích volume, lực hấp thụ và khả năng phá vỡ. Đây là bộ lọc xác suất, không phải tín hiệu vào lệnh.</p>
-<div class="metric" style="margin-bottom:12px"><small>Đối chiếu 4 khung thời gian</small><strong class="warn" id="rangeAlignmentTitle">ĐANG ĐỐI CHIẾU</strong><p class="note" id="rangeAlignmentDetail">Đang chờ dữ liệu nến đã đóng ở 5m, 15m, 1H và 4H.</p><p class="note" id="rangeAlignmentVotes">Chưa có kết quả.</p></div><div class="row"><span>Khung 5 phút</span><b id="r5mStatus" class="signal warn">Đang phân tích…</b></div>
+<div class="metric" style="margin-bottom:12px"><small>Đối chiếu 4 khung thời gian</small><strong class="warn" id="rangeAlignmentTitle">ĐANG ĐỐI CHIẾU</strong><p class="note" id="rangeAlignmentDetail">Đang chờ dữ liệu nến đã đóng ở 5m, 15m, 1D và 1W.</p><p class="note" id="rangeAlignmentVotes">Chưa có kết quả.</p></div><div class="row"><span>Khung 5 phút</span><b id="r5mStatus" class="signal warn">Đang phân tích…</b></div>
 <div class="range-chart" id="r5mChart"></div>
 <div class="grid">
 <div class="metric"><small>Cạnh trên</small><strong id="r5mHigh">--</strong></div>
@@ -50,29 +53,9 @@ header{padding:22px 18px 14px;position:sticky;top:0;background:#08111fee;backdro
 <div class="note" style="margin-top:9px">Vị trí giá trong khung: <b id="r15mPos">--</b> · Kiểm tra: <b id="r15mTouches">--</b></div>
 <div class="bar range-track"><i id="r15mRangeBar" style="width:var(--pos,50%);background:linear-gradient(90deg,#20c997,#65a8ff)"></i></div>
 <div class="row"><span>Volume vùng / nền 20 nến trước</span><b id="r15mVol">--</b></div>
-<div class="signal warn" id="r15mBias">--</div><p class="note" id="r15mReasons">Đang phân tích volume và phản ứng giá…</p><div class="divider"></div><div class="row"><span>Khung 1H</span><b id="r1Status" class="signal warn">Đang phân tích…</b></div><div class="range-chart" id="r1Chart"></div>
-<div class="grid">
-<div class="metric"><small>Cạnh trên</small><strong id="r1High">--</strong></div>
-<div class="metric"><small>Cạnh dưới</small><strong id="r1Low">--</strong></div>
-<div class="metric"><small>Trung vị</small><strong id="r1Mid">--</strong></div>
-<div class="metric"><small>Độ rộng vùng</small><strong id="r1Width">--</strong></div>
-</div>
-<div class="note" style="margin-top:9px">Vị trí giá trong khung: <b id="r1Pos">--</b> · Kiểm tra: <b id="r1Touches">--</b></div>
-<div class="bar range-track"><i id="r1RangeBar" style="width:var(--pos,50%);background:linear-gradient(90deg,#20c997,#65a8ff)"></i></div>
-<div class="row"><span>Volume vùng / nền trước</span><b id="r1Vol">--</b></div>
-<div class="signal warn" id="r1Bias">--</div><p class="note" id="r1Reasons">Đang phân tích volume và phản ứng giá…</p>
-<div class="divider"></div>
-<div class="row"><span>Khung 4H</span><b id="r4Status" class="signal warn">Đang phân tích…</b></div><div class="range-chart" id="r4Chart"></div>
-<div class="grid">
-<div class="metric"><small>Cạnh trên</small><strong id="r4High">--</strong></div>
-<div class="metric"><small>Cạnh dưới</small><strong id="r4Low">--</strong></div>
-<div class="metric"><small>Trung vị</small><strong id="r4Mid">--</strong></div>
-<div class="metric"><small>Độ rộng vùng</small><strong id="r4Width">--</strong></div>
-</div>
-<div class="note" style="margin-top:9px">Vị trí giá trong khung: <b id="r4Pos">--</b> · Kiểm tra: <b id="r4Touches">--</b></div>
-<div class="bar range-track"><i id="r4RangeBar" style="width:var(--pos,50%);background:linear-gradient(90deg,#20c997,#65a8ff)"></i></div>
-<div class="row"><span>Volume vùng / nền trước</span><b id="r4Vol">--</b></div>
-<div class="signal warn" id="r4Bias">--</div><p class="note" id="r4Reasons">Đang phân tích volume và phản ứng giá…</p>
+<div class="signal warn" id="r15mBias">--</div><p class="note" id="r15mReasons">Đang phân tích volume và phản ứng giá…</p><div class="divider"></div>
+<div class="row"><span>Khung 1 ngày</span><b id="r1dStatus" class="signal warn">Đang phân tích…</b></div><div class="range-chart" id="r1dChart"></div><div class="grid"><div class="metric"><small>Cạnh trên</small><strong id="r1dHigh">--</strong></div><div class="metric"><small>Cạnh dưới</small><strong id="r1dLow">--</strong></div><div class="metric"><small>Trung vị</small><strong id="r1dMid">--</strong></div><div class="metric"><small>Độ rộng vùng</small><strong id="r1dWidth">--</strong></div></div><div class="note" style="margin-top:9px">Vị trí giá: <b id="r1dPos">--</b> · Kiểm tra: <b id="r1dTouches">--</b></div><div class="bar range-track"><i id="r1dRangeBar" style="width:var(--pos,50%);background:linear-gradient(90deg,#20c997,#65a8ff)"></i></div><div class="row"><span>Volume vùng / nền 20 nến trước</span><b id="r1dVol">--</b></div><div class="signal warn" id="r1dBias">--</div><p class="note" id="r1dReasons">Đang phân tích…</p>
+<div class="divider"></div><div class="row"><span>Khung 1 tuần</span><b id="r1wStatus" class="signal warn">Đang phân tích…</b></div><div class="range-chart" id="r1wChart"></div><div class="grid"><div class="metric"><small>Cạnh trên</small><strong id="r1wHigh">--</strong></div><div class="metric"><small>Cạnh dưới</small><strong id="r1wLow">--</strong></div><div class="metric"><small>Trung vị</small><strong id="r1wMid">--</strong></div><div class="metric"><small>Độ rộng vùng</small><strong id="r1wWidth">--</strong></div></div><div class="note" style="margin-top:9px">Vị trí giá: <b id="r1wPos">--</b> · Kiểm tra: <b id="r1wTouches">--</b></div><div class="bar range-track"><i id="r1wRangeBar" style="width:var(--pos,50%);background:linear-gradient(90deg,#20c997,#65a8ff)"></i></div><div class="row"><span>Volume vùng / nền 20 nến trước</span><b id="r1wVol">--</b></div><div class="signal warn" id="r1wBias">--</div><p class="note" id="r1wReasons">Đang phân tích…</p>
 <div class="actions"><button class="secondary" id="rangeRefresh">Cập nhật vùng ngay</button></div>
 <p class="note" id="rangeUpdated">Chưa cập nhật.</p>
 <p class="note">Cách đọc: volume bán lớn nhưng giá không giảm tương xứng có thể là hấp thụ bán; volume mua lớn nhưng giá không vượt được cạnh trên có thể là hấp thụ mua. Chỉ xác nhận phá vỡ ban đầu khi nến đóng ngoài khung, volume trên 1,35 lần nền và thân nến đủ lớn; vẫn cần retest.</p>
