@@ -111,7 +111,7 @@
   }
 
   function render(a) {
-    const prefix=({ "5M":"r5m", "15M":"r15m", "1D":"r1d", "1W":"r1w" })[a.label];
+    const prefix=({ "5M":"r5m", "15M":"r15m", "1H":"r1h", "4H":"r4h", "1D":"r1d", "1W":"r1w" })[a.label];
     renderChart(a,prefix);
     stateText(prefix+"Status",a.error||a.boxLabel);
     const status=$(prefix+"Status");
@@ -135,28 +135,28 @@
     const by = Object.fromEntries(items.map(x=>[x.label,x]));
     const shortUp=by["5M"]?.biasClass==="good"&&by["15M"]?.biasClass==="good";
     const shortDown=by["5M"]?.biasClass==="bad"&&by["15M"]?.biasClass==="bad";
-    const day=by["1D"]?.biasClass, week=by["1W"]?.biasClass;
+    const hour=by["1H"]?.biasClass, four=by["4H"]?.biasClass, day=by["1D"]?.biasClass, week=by["1W"]?.biasClass;
     let title="CHƯA CÓ ĐỒNG THUẬN ĐA KHUNG", detail="Đợi nến đóng và phản ứng giá rõ hơn; không suy diễn xu hướng khi dữ liệu chưa đủ.", cls="warn";
     if(day==="good"&&week==="good"){title="XU HƯỚNG CHÍNH NGHIÊNG TĂNG";detail="1D và 1W cùng nghiêng tăng. Dùng 15m/5m để quan sát điểm điều chỉnh và phản ứng giá; vẫn cần xác nhận phá vỡ/retest.";cls="good";}
     else if(day==="bad"&&week==="bad"){title="XU HƯỚNG CHÍNH NGHIÊNG GIẢM";detail="1D và 1W cùng nghiêng giảm. Nhịp tăng ở 5m/15m có thể chỉ là hồi kỹ thuật cho tới khi khung lớn đổi trạng thái.";cls="bad";}
     else if(day==="good"&&week==="bad"){title="1D HỒI TĂNG, 1W VẪN YẾU";detail="Khung ngày đang hồi nhưng tuần chưa xác nhận đảo chiều. Ưu tiên thận trọng, không xem nhịp tăng ngắn hạn là đổi xu hướng lớn.";}
     else if(day==="bad"&&week==="good"){title="1D ĐIỀU CHỈNH, 1W CÒN TÍCH CỰC";detail="Khung ngày đang yếu trong khi tuần vẫn nghiêng tăng. Theo dõi vùng hỗ trợ ngày và phản ứng 15m/5m.";}
-    else if(shortUp){title="5M + 15M ĐANG HỒI TĂNG";detail="Hai khung ngắn hạn cùng nghiêng tăng. Đối chiếu với 1D/1W trước khi kết luận xu hướng chính.";}
+    else if(hour==="good"&&four==="good"){title="1H + 4H ĐANG XÁC NHẬN NHỊP HỒI";detail="Hai khung trung gian cùng nghiêng tăng. Kiểm tra 1D/1W để biết đây là đảo chiều lớn hay chỉ là nhịp hồi.";}else if(hour==="bad"&&four==="bad"){title="1H + 4H ĐANG ĐỒNG THUẬN GIẢM";detail="Hai khung trung gian cùng yếu. Nhịp hồi ở 5m/15m có thể chỉ là hồi kỹ thuật.";}else if(shortUp){title="5M + 15M ĐANG HỒI TĂNG";detail="Hai khung ngắn hạn cùng nghiêng tăng. Đối chiếu với 1H/4H/1D/1W trước khi kết luận xu hướng chính.";}
     else if(shortDown){title="5M + 15M ĐANG YẾU";detail="Hai khung ngắn hạn cùng nghiêng giảm. Kiểm tra xem 1D/1W có xác nhận hay đây chỉ là nhịp điều chỉnh.";}
     stateText("rangeAlignmentTitle",title);stateText("rangeAlignmentDetail",detail);
     const el=$("rangeAlignmentTitle");if(el)el.className="signal "+cls;
-    stateText("rangeAlignmentVotes","5m: "+(by["5M"]?.bias||"chưa rõ")+" · 15m: "+(by["15M"]?.bias||"chưa rõ")+" · 1D: "+(by["1D"]?.bias||"chưa rõ")+" · 1W: "+(by["1W"]?.bias||"chưa rõ"));
+    stateText("rangeAlignmentVotes","5m: "+(by["5M"]?.bias||"chưa rõ")+" · 15m: "+(by["15M"]?.bias||"chưa rõ")+" · 1H: "+(by["1H"]?.bias||"chưa rõ")+" · 4H: "+(by["4H"]?.bias||"chưa rõ")+" · 1D: "+(by["1D"]?.bias||"chưa rõ")+" · 1W: "+(by["1W"]?.bias||"chưa rõ"));
   }
 
   async function refreshRange() {
     const status=$("rangeUpdated");
     if(status) status.textContent="Đang lấy nến đã đóng từ OKX…";
     try {
-      const [five,fifteen,day,week]=await Promise.all([
-        candles("5m",120), candles("15m",120), candles("1D",120), candles("1W",120)
+      const [five,fifteen,hour,four,day,week]=await Promise.all([
+        candles("5m",120), candles("15m",120), candles("1H",120), candles("4H",120), candles("1D",120), candles("1W",120)
       ]);
       const analyses=[
-        analyze(five,"5M",24), analyze(fifteen,"15M",16),
+        analyze(five,"5M",24), analyze(fifteen,"15M",16), analyze(hour,"1H",20), analyze(four,"4H",16),
         analyze(day,"1D",20), analyze(week,"1W",12)
       ];
       analyses.forEach(render);
