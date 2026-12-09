@@ -59,7 +59,7 @@ function render(items,d){
  ["Lực bán suy yếu",has("sellExhaustion")],
  ["Hấp thụ lực bán",has("absorption")],
  ["Giữ được vùng hỗ trợ",has("supportHold")],
- ["Đóng nến vượt kháng cự",both("breakout")],["OI tăng cùng phản ứng tại hỗ trợ",oiSupport],["Funding dương cao · cảnh giác Long đông",fundingCrowded]
+ ["Đóng nến vượt kháng cự ở 1H/4H",["1H","4H"].every(k=>by[k]?.breakout)],["OI tăng cùng phản ứng tại hỗ trợ",oiSupport],["Funding dương cao · cảnh giác Long đông",fundingCrowded]
  ];
  const rows=all.map(x=>'<div class="metric"><small>Khung '+x.label+'</small><b>'+fmt(x.price)+' USDT</b><small>Điểm '+x.score+'/100 · RSI '+x.rsi.toFixed(1)+' · Volume '+x.volRatio.toFixed(2)+'× TB19</small><small>Hỗ trợ gần: '+fmt(x.support)+' · Kháng cự: '+fmt(x.resistance)+'</small><small>Râu dưới '+pct(x.lowerRatio)+' · Thân nến '+pct(x.bodyRatio)+'</small></div>').join("");
  const list=conditions.map(([t,ok])=>'<div class="watchrow"><span>'+t+'</span><b style="color:'+(ok?"#4bd4a2":"#8da5bd")+'">'+(ok?"ĐẠT":"CHƯA ĐẠT")+'</b></div>').join("");
@@ -70,7 +70,7 @@ function render(items,d){
  $("bottomNotify")?.addEventListener("click",async()=>{if(!("Notification"in window)){$("bottomMsg").textContent="Trình duyệt không hỗ trợ thông báo.";return}const p=await Notification.requestPermission();$("bottomMsg").textContent=p==="granted"?"Đã bật thông báo khi trang còn hoạt động.":"Chưa cấp quyền thông báo.";});
  const key=label+":"+Math.floor(score/10);
  if((confirm||forming)&&key!==state.lastAlert&&"Notification"in window&&Notification.permission==="granted"){try{new Notification("BTC Bottom Detector · "+label,{body:"Điểm quy tắc "+score+"/100. Mở ứng dụng để xem các điều kiện và rủi ro."})}catch{}state.lastAlert=key;}
- state.last={a,b,score,label};
+ state.last={items:all,score,label};
 }
 async function getDerivatives(){
  try{
