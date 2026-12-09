@@ -27,12 +27,13 @@
   function analyze(data, label, windowSize) {
     if(data.length<45) return {label,error:"Chưa đủ 45 nến đã đóng."};
     const end=data.length, zone=data.slice(-windowSize), before=data.slice(-windowSize-20,-windowSize);
-    const high=Math.max(...zone.map(x=>x.h)), low=Math.min(...zone.map(x=>x.l));
-    const height=high-low, last=zone[zone.length-1], mid=(high+low)/2;
+    const last=zone[zone.length-1], rangeCandles=zone.slice(0,-1);
+    const high=Math.max(...rangeCandles.map(x=>x.h)), low=Math.min(...rangeCandles.map(x=>x.l));
+    const height=high-low, mid=(high+low)/2;
     const atr=avg(data.slice(-15).map(candleRange));
     const tol=Math.max(height*.16,atr*.22);
-    const topTouches=zone.filter(x=>high-x.h<=tol).length;
-    const bottomTouches=zone.filter(x=>x.l-low<=tol).length;
+    const topTouches=rangeCandles.filter(x=>high-x.h<=tol).length;
+    const bottomTouches=rangeCandles.filter(x=>x.l-low<=tol).length;
     const rangePct=height/Math.max(last.c,1);
     const prevHeight=before.length?Math.max(...before.map(x=>x.h))-Math.min(...before.map(x=>x.l)):0;
     const compressed=prevHeight>0&&height<prevHeight*.88;
