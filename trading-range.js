@@ -152,12 +152,12 @@
     const status=$("rangeUpdated");
     if(status) status.textContent="Đang lấy nến đã đóng từ OKX…";
     try {
-      const [five,fifteen,one,four]=await Promise.all([
-        candles("5m",120), candles("15m",120), candles("1H",100), candles("4H",100)
+      const [five,fifteen,day,week]=await Promise.all([
+        candles("5m",120), candles("15m",120), candles("1D",120), candles("1W",120)
       ]);
       const analyses=[
         analyze(five,"5M",24), analyze(fifteen,"15M",16),
-        analyze(one,"1H",16), analyze(four,"4H",12)
+        analyze(day,"1D",20), analyze(week,"1W",12)
       ];
       analyses.forEach(render);
       renderAlignment(analyses.filter(x=>!x.error));
