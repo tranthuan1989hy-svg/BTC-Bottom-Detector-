@@ -37,7 +37,15 @@ Mở trang qua HTTPS bằng Chrome, chọn menu ⋮ > Thêm vào màn hình chí
 ## BTC Press Intelligence (bản đầu)
 - Khi phân tích BTC, ứng dụng truy vấn GDELT trong cửa sổ 7 ngày với các nhóm chủ đề: ETF/dòng vốn, quy định/chính sách, an ninh/sự cố và kinh tế vĩ mô.
 - Khử trùng lặp cơ bản theo tiêu đề, đếm số bài, số domain, nhóm tiêu đề theo từ khóa tích cực/tiêu cực/hỗn hợp/trung tính và hiển thị liên kết bài gốc.
-- Ghép phần đọc báo chí cạnh tín hiệu nến OKX 1H/4H và nhật ký kiểm chứng. Nhận định tổng hợp giải thích các trường hợp tin và giá đồng thuận hoặc trái chiều.
+- Ghép phần đọc báo chí cạnh tín hiệu nến OKX trên 5m, 15m, 1H, 4H, 1D và 1W và nhật ký kiểm chứng. Nhận định tổng hợp giải thích các trường hợp tin và giá đồng thuận hoặc trái chiều.
 - Phân loại hiện tại chỉ dựa trên tiêu đề và từ khóa; chưa đọc toàn văn, chưa xác minh độc lập, có thể bỏ sót hoặc phân loại sai. Không biến số lượng tin thành xác suất tăng/giảm.
 - GDELT là nguồn tổng hợp tin, không thay thế báo chí gốc. Người dùng cần mở bài gốc, kiểm tra ngày đăng, tác giả và đối chiếu nhiều nguồn.
 - Bản này chưa phải mô hình AI/LLM và chưa có backtest định lượng cho điểm tin tức. Muốn nâng lên cần backend có mô hình phân loại tiếng Việt/Anh, lưu lịch sử tin + giá tại thời điểm xuất bản, đo phản ứng 1h/4h/24h và kiểm định ngoài mẫu.
+
+
+## Bộ khung thời gian BTC (6 khung)
+- 5m/15m: quan sát phản ứng giá và điểm vào ngắn hạn.
+- 1H/4H: xác nhận nhịp đảo chiều ngắn và trung hạn.
+- 1D/1W: bộ lọc xu hướng chính.
+- Engine chỉ xác nhận đảo chiều khi 1H và 4H cùng có breakout có volume, đồng thời 1D/1W không phủ định. Điểm 0–100 là điểm quy tắc, không phải xác suất dự báo.
+- Tất cả khung chỉ dùng nến đã đóng; dữ liệu thiếu không được thay bằng giá trị giả.
