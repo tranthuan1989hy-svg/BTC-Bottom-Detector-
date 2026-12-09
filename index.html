@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0b1220">
-<meta name="description" content="BTC Săn Đáy - theo dõi BTC/USDT trên OKX, phân tích 1H và 4H.">
+<meta name="description" content="BTC Săn Đáy - theo dõi BTC/USDT trên OKX, phân tích 5m, 15m, 1H và 4H.">
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <title>BTC Săn Đáy</title>
@@ -28,7 +28,29 @@ header{padding:22px 18px 14px;position:sticky;top:0;background:#08111fee;backdro
 <section class="card" id="tradingRange">
 <h2 class="section">Vùng cân bằng cung – cầu</h2>
 <p class="note">Tự phát hiện vùng giá đi ngang trên nến OKX đã đóng. Phân tích volume, lực hấp thụ và khả năng phá vỡ. Đây là bộ lọc xác suất, không phải tín hiệu vào lệnh.</p>
-<div class="row"><span>Khung 1H</span><b id="r1Status" class="signal warn">Đang phân tích…</b></div><div class="range-chart" id="r1Chart"></div>
+<div class="row"><span>Khung 5 phút</span><b id="r5mStatus" class="signal warn">Đang phân tích…</b></div>
+<div class="range-chart" id="r5mChart"></div>
+<div class="grid">
+<div class="metric"><small>Cạnh trên</small><strong id="r5mHigh">--</strong></div>
+<div class="metric"><small>Cạnh dưới</small><strong id="r5mLow">--</strong></div>
+<div class="metric"><small>Trung vị</small><strong id="r5mMid">--</strong></div>
+<div class="metric"><small>Độ rộng vùng</small><strong id="r5mWidth">--</strong></div>
+</div>
+<div class="note" style="margin-top:9px">Vị trí giá trong khung: <b id="r5mPos">--</b> · Kiểm tra: <b id="r5mTouches">--</b></div>
+<div class="bar range-track"><i id="r5mRangeBar" style="width:var(--pos,50%);background:linear-gradient(90deg,#20c997,#65a8ff)"></i></div>
+<div class="row"><span>Volume vùng / nền 20 nến trước</span><b id="r5mVol">--</b></div>
+<div class="signal warn" id="r5mBias">--</div><p class="note" id="r5mReasons">Đang phân tích volume và phản ứng giá…</p><div class="divider"></div><div class="row"><span>Khung 15 phút</span><b id="r15mStatus" class="signal warn">Đang phân tích…</b></div>
+<div class="range-chart" id="r15mChart"></div>
+<div class="grid">
+<div class="metric"><small>Cạnh trên</small><strong id="r15mHigh">--</strong></div>
+<div class="metric"><small>Cạnh dưới</small><strong id="r15mLow">--</strong></div>
+<div class="metric"><small>Trung vị</small><strong id="r15mMid">--</strong></div>
+<div class="metric"><small>Độ rộng vùng</small><strong id="r15mWidth">--</strong></div>
+</div>
+<div class="note" style="margin-top:9px">Vị trí giá trong khung: <b id="r15mPos">--</b> · Kiểm tra: <b id="r15mTouches">--</b></div>
+<div class="bar range-track"><i id="r15mRangeBar" style="width:var(--pos,50%);background:linear-gradient(90deg,#20c997,#65a8ff)"></i></div>
+<div class="row"><span>Volume vùng / nền 20 nến trước</span><b id="r15mVol">--</b></div>
+<div class="signal warn" id="r15mBias">--</div><p class="note" id="r15mReasons">Đang phân tích volume và phản ứng giá…</p><div class="divider"></div><div class="row"><span>Khung 1H</span><b id="r1Status" class="signal warn">Đang phân tích…</b></div><div class="range-chart" id="r1Chart"></div>
 <div class="grid">
 <div class="metric"><small>Cạnh trên</small><strong id="r1High">--</strong></div>
 <div class="metric"><small>Cạnh dưới</small><strong id="r1Low">--</strong></div>
