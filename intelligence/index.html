@@ -115,6 +115,13 @@ footer{color:#718ba4;font-size:10px;padding:24px 8px;text-align:center}
 <div id="liqMap" class="empty">Đang lấy Open Interest, Funding Rate và cụm đỉnh/đáy 4H…</div>
 <p class="hint">Ứng dụng kết hợp Open Interest và Funding Rate công khai của OKX với các cụm đỉnh/đáy lặp lại để ước tính vùng có thể tập trung stop-loss. Đây KHÔNG phải heatmap thanh lý, không cho biết quy mô vị thế hay giá thanh lý thực tế.</p>
 </div>
+<section class="journal" id="liquidityHunter">
+<div class="journal-head"><b>🎯 LIQUIDITY HUNTER · DỰ BÁO QUÉT LONG / SHORT</b><span class="badge" id="lhStatus">ĐANG KẾT NỐI</span></div>
+<p class="hint">Theo dõi cụm đỉnh/đáy 4H, volume 5m/15m so với TB20, OI và Funding OKX. Phân biệt vùng stop có thể tập trung với dữ liệu thanh lý thực tế.</p>
+<div id="lhBody" class="empty">Đang tải dữ liệu OKX…</div>
+<div class="voice-actions"><button id="lhRefresh" class="secondary">↻ Cập nhật dự báo quét</button></div>
+<div class="voice-status" id="lhAlert" aria-live="polite">Chưa có cảnh báo.</div><p class="tiny" id="lhUpdated">Chưa cập nhật.</p>
+</section>
 <div class="voice-actions"><button id="sentimentRefresh" class="voice-main">↻ Cập nhật tâm lý</button><button id="liqRefresh" class="secondary">↻ Cập nhật phái sinh</button></div>
 <div class="voice-status" id="sentimentMessage">Fear & Greed theo snapshot ngày · Open Interest và Funding lấy trực tiếp từ OKX, không cần API key.</div>
 </section>
@@ -131,4 +138,4 @@ footer{color:#718ba4;font-size:10px;padding:24px 8px;text-align:center}
 
 
 <footer>BTC Bottom Detector · Market Intelligence · Dữ liệu từ nguồn công khai</footer>
-</main><script src="./app.js"></script><script src="./reversal-engine.js"></script><script src="./sentiment-liquidation.js"></script></body></html>
+</main><script src="./app.js"></script><script src="./reversal-engine.js"></script><script src="./sentiment-liquidation.js"></script><script src="./liquidity-hunter.js"></script></body></html>
