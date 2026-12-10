@@ -1,0 +1,49 @@
+/* Liquidity Hunter: transparent stop-pool estimates, NOT an exchange liquidation heatmap. */
+(()=>{"use strict";
+const $=id=>document.getElementById(id),root=$("liquidityHunter");if(!root)return;
+const API="https://www.okx.com";
+let previousOI=null,lastNotice="";
+const fmt=(n,d=0)=>Number(n).toLocaleString("en-US",{maximumFractionDigits:d});
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+async function get(path){const r=await fetch(API+path,{cache:"no-store"});if(!r.ok)throw Error("OKX HTTP "+r.status);const j=await r.json();if(j.code!=="0"||!Array.isArray(j.data))throw Error(j.msg||"OKX data error");return j.data}
+function candles(raw){return raw.filter(x=>x[8]==="1").slice().reverse().map(x=>({ts:+x[0],o:+x[1],h:+x[2],l:+x[3],c:+x[4],base:+x[5],quote:+x[7]}))}
+function volumeEvidence(cs){if(cs.length<25)return null;const last=cs[cs.length-1],prior=cs.slice(-21,-1),avg=prior.reduce((a,x)=>a+x.quote,0)/prior.length,ratio=avg>0?last.quote/avg:null,range=Math.max(1e-9,last.h-last.l),body=Math.abs(last.c-last.o),lower=(Math.min(last.o,last.c)-last.l)/range,upper=(last.h-Math.max(last.o,last.c))/range,closePos=(last.c-last.l)/range;return{last,avg,ratio,lower,upper,bodyFrac:body/range,closePos}}
+function pivotClusters(cs,side,price){const high=side==="up",p=[];for(let i=2;i<cs.length-2;i++){const v=high?cs[i].h:cs[i].l,prev=cs.slice(i-2,i),next=cs.slice(i+1,i+3);if(high?prev.every(x=>v>=x.h)&&next.every(x=>v>=x.h):prev.every(x=>v<=x.l)&&next.every(x=>v<=x.l))p.push({price:v,ts:cs[i].ts})}
+const groups=[];for(const x of p){let g=groups.find(z=>Math.abs(z.price-x.price)/x.price<.0025);if(g){g.price=(g.price*g.count+x.price)/(g.count+1);g.count++;g.lastTs=Math.max(g.lastTs,x.ts)}else groups.push({price:x.price,count:1,lastTs:x.ts})}
+return groups.filter(g=>high?g.price>price:g.price<price).map(g=>({...g,distance:Math.abs(g.price-price)/price})).sort((a,b)=>(a.distance-(a.count-1)*.0015)-(b.distance-(b.count-1)*.0015)).slice(0,3)}
+function cardZones(arr,label){if(!arr.length)return '<p class="hint">Không có cụm '+label+' đủ điều kiện trong dữ liệu nến đã đóng.</p>';return arr.map((z,i)=>'<div class="watchrow"><span>'+label+' '+(i+1)+' · <b>$'+fmt(z.price)+'</b><small>'+z.count+' pivot gần nhau</small></span><b>'+fmt(z.distance*100,2)+'% cách giá</b></div>').join("")}
+function classify(data){const {up,down,v5,v15,oiChange,funding,price}=data;const f=v5||v15;let upScore=0,downScore=0,upWhy=[],downWhy=[];
+if(up[0]){if(up[0].distance<.006){upScore+=2;upWhy.push("Cụm đỉnh gần hơn 0,6%")}else if(up[0].distance<.015){upScore++;upWhy.push("Cụm đỉnh trong 1,5%")};if(up[0].count>=2){upScore++;upWhy.push("Đỉnh lặp lại "+up[0].count+" lần")}}
+if(down[0]){if(down[0].distance<.006){downScore+=2;downWhy.push("Cụm đáy gần hơn 0,6%")}else if(down[0].distance<.015){downScore++;downWhy.push("Cụm đáy trong 1,5%")};if(down[0].count>=2){downScore++;downWhy.push("Đáy lặp lại "+down[0].count+" lần")}}
+if(oiChange!==null&&oiChange>.003){if(funding>0){downScore++;downWhy.push("OI tăng và Funding dương: rủi ro Long đông phía dưới")}if(funding<0){upScore++;upWhy.push("OI tăng và Funding âm: rủi ro Short đông phía trên")}}
+let sweep=null,continuation=null;
+for(const [tf,x] of [["5m",v5],["15m",v15]]){if(!x||x.ratio===null)continue;const levelUp=up[0]?.price,levelDown=down[0]?.price;
+if(levelUp&&x.last.h>levelUp&&x.last.c<levelUp&&x.upper>.35&&x.ratio>=1.2)sweep={side:"SHORT bị quét",tf,level:levelUp,ratio:x.ratio,reason:"Rút râu trên, đóng lại dưới cụm đỉnh và volume tăng"};
+if(levelDown&&x.last.l<levelDown&&x.last.c>levelDown&&x.lower>.35&&x.ratio>=1.2)sweep={side:"LONG bị quét",tf,level:levelDown,ratio:x.ratio,reason:"Rút chân dưới, đóng lại trên cụm đáy và volume tăng"};
+if(levelUp&&x.last.c>levelUp&&x.last.o<levelUp&&x.ratio>=1.35&&x.bodyFrac>=.5)continuation={side:"Phá lên tiếp diễn",tf,level:levelUp,ratio:x.ratio};
+if(levelDown&&x.last.c<levelDown&&x.last.o>levelDown&&x.ratio>=1.35&&x.bodyFrac>=.5)continuation={side:"Phá xuống tiếp diễn",tf,level:levelDown,ratio:x.ratio}}
+if(sweep){if(sweep.side==="SHORT bị quét")upScore+=2;else downScore+=2}
+const max=Math.max(upScore,downScore),diff=Math.abs(upScore-downScore);let direction="CHƯA CÓ ƯU THẾ RÕ",level="THẤP";if(continuation){direction=continuation.side;level="ĐANG THEO DÕI PHÁ VỠ"}else if(sweep){direction=sweep.side==="SHORT bị quét"?"ĐÃ CÓ DẤU HIỆU QUÉT SHORT":"ĐÃ CÓ DẤU HIỆU QUÉT LONG";level="CẦN XÁC NHẬN SAU QUÉT"}else if(max>=3&&diff>=2){direction=upScore>downScore?"ƯU TIÊN THEO DÕI QUÉT SHORT PHÍA TRÊN":"ƯU TIÊN THEO DÕI QUÉT LONG PHÍA DƯỚI";level=max>=4?"CAO":"TRUNG BÌNH"}else if(max>=2){direction=upScore>downScore?"CÓ CỤM THANH KHOẢN PHÍA TRÊN":"CÓ CỤM THANH KHOẢN PHÍA DƯỚI";level="TRUNG BÌNH"}
+return{direction,level,upScore,downScore,upWhy,downWhy,sweep,continuation}}
+async function load(){const status=$("lhStatus"),body=$("lhBody");status.textContent="ĐANG LẤY DỮ LIỆU OKX…";try{
+const [ticker,raw4,raw5,raw15,oi,fr]=await Promise.all([
+get("/api/v5/market/ticker?instId=BTC-USDT"),
+get("/api/v5/market/candles?instId=BTC-USDT-SWAP&bar=4H&limit=120"),
+get("/api/v5/market/candles?instId=BTC-USDT&bar=5m&limit=80"),
+get("/api/v5/market/candles?instId=BTC-USDT&bar=15m&limit=80"),
+get("/api/v5/public/open-interest?instType=SWAP&instId=BTC-USDT-SWAP"),
+get("/api/v5/public/funding-rate?instId=BTC-USDT-SWAP")]);
+const price=+ticker[0].last,cs4=candles(raw4),cs5=candles(raw5),cs15=candles(raw15);if(cs4.length<30||cs5.length<25||cs15.length<25)throw Error("Chưa đủ nến đã đóng; không tạo vùng thay thế");
+const up=pivotClusters(cs4,"up",price),down=pivotClusters(cs4,"down",price),v5=volumeEvidence(cs5),v15=volumeEvidence(cs15),oiNow=+(oi[0].oi||0),oiChange=previousOI&&previousOI.value>0?(oiNow/previousOI.value-1):null;previousOI={value:oiNow,at:Date.now()};const funding=+(fr[0].fundingRate||0);
+const result=classify({up,down,v5,v15,oiChange,funding,price});
+const volText=x=>x&&x.ratio!==null?fmt(x.ratio,2)+"× TB20":"Không đủ dữ liệu";
+const oiText=oiChange===null?"Chưa có snapshot trước để so sánh":(oiChange>=0?"+":"")+fmt(oiChange*100,3)+"% so với lần cập nhật trước";
+const sweepText=result.sweep?'<div class="result"><b>Phản ứng sau cú quét</b><p>'+esc(result.sweep.reason)+' · '+result.sweep.tf+' · volume '+fmt(result.sweep.ratio,2)+'× TB20.</p><p class="hint">Cần nến kế tiếp xác nhận; một râu nến đơn lẻ không chứng minh đảo chiều.</p></div>':'<p class="hint">Chưa phát hiện cú quét có rút râu và volume đạt điều kiện trên nến 5m/15m mới nhất.</p>';
+const contText=result.continuation?'<div class="result"><b>'+esc(result.continuation.side)+'</b><p>'+result.continuation.tf+' đóng ngoài cụm giá với volume '+fmt(result.continuation.ratio,2)+'× TB20.</p></div>':'';
+const invalid=result.sweep?(result.sweep.side==="SHORT bị quét"?"Vô hiệu tín hiệu đảo chiều giảm nếu giá tiếp tục đóng vững trên cụm đỉnh vừa quét.":"Vô hiệu tín hiệu đảo chiều tăng nếu giá tiếp tục đóng vững dưới cụm đáy vừa quét."):result.continuation?(result.continuation.side==="Phá lên tiếp diễn"?"Vô hiệu phá lên nếu giá đóng trở lại dưới vùng vừa vượt.":"Vô hiệu phá xuống nếu giá đóng trở lại trên vùng vừa mất."):"Chưa có tín hiệu để đặt mức vô hiệu; theo dõi đóng nến ngoài cụm gần nhất.";
+body.innerHTML='<div class="grid"><div class="metric"><small>Giá BTC spot OKX</small><b>$'+fmt(price)+'</b></div><div class="metric"><small>Dự báo quét</small><b>'+esc(result.level)+'</b></div><div class="metric"><small>OI thay đổi từ snapshot trước</small><b>'+esc(oiText)+'</b></div><div class="metric"><small>Funding OKX SWAP</small><b>'+(funding*100).toFixed(4)+'%</b></div><div class="metric"><small>Volume nến 5m cuối / TB20</small><b>'+volText(v5)+'</b></div><div class="metric"><small>Volume nến 15m cuối / TB20</small><b>'+volText(v15)+'</b></div></div><div class="journal"><b>Hướng cần theo dõi tiếp</b><p class="signal '+(result.sweep?"good":result.continuation?"warn":"")+'">'+esc(result.direction)+'</p><p class="hint">Điểm quy tắc: phía trên '+result.upScore+' · phía dưới '+result.downScore+'. Đây là xếp hạng điều kiện, KHÔNG phải xác suất.</p></div><div class="result"><b style="color:#ffb3a7">Thanh khoản kỹ thuật phía trên · stop Short tiềm năng</b>'+cardZones(up,"Cụm đỉnh")+'</div><div class="result"><b style="color:#9ce7ca">Thanh khoản kỹ thuật phía dưới · stop Long tiềm năng</b>'+cardZones(down,"Cụm đáy")+'</div>'+sweepText+contText+'<div class="result"><b>Mức vô hiệu / điều kiện thất bại</b><p class="hint">'+esc(invalid)+'</p></div><p class="hint">Phạm vi dữ liệu: pivot 4H từ tối đa 120 nến đã đóng; volume nến 5m/15m so với 20 nến đã đóng trước đó; OI và Funding từ OKX SWAP. OI delta chỉ so sánh với lần tải trước trong phiên, chưa phải chuỗi lịch sử. Cụm đỉnh/đáy là nơi stop có thể tập trung, KHÔNG phải heatmap thanh lý hoặc số tiền bị thanh lý. Không thể suy ra vị thế từng trader hoặc xác suất bị quét.</p>';
+status.textContent="OKX · CẬP NHẬT "+new Date().toLocaleTimeString("vi-VN");$("lhUpdated").textContent="Lần cập nhật: "+new Date().toLocaleString("vi-VN");
+const key=result.direction+"|"+(result.sweep?.level||result.continuation?.level||"");if(key!==lastNotice){$("lhAlert").textContent="Có thay đổi: "+result.direction;lastNotice=key}else $("lhAlert").textContent="Chưa có thay đổi đáng chú ý so với lần tải trước.";
+}catch(e){status.textContent="THIẾU DỮ LIỆU";body.innerHTML='<div class="empty">Không đủ dữ liệu xác minh từ OKX: '+esc(e.message)+'. Không tự dựng vùng thanh khoản.</div>';$("lhAlert").textContent="Chưa có tín hiệu mới."}}
+$("lhRefresh")?.addEventListener("click",load);load();setInterval(()=>{if(!document.hidden)load()},60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)load()});
+})();
