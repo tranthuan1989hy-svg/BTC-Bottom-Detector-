@@ -76,7 +76,12 @@ async function refresh(){
   set("tradeRatio",flow.ratio===null?"--":(flow.ratio*100).toFixed(1)+"% mua chủ động");
   set("bookImbalance",flow.imbalance===null?"--":(flow.imbalance*100).toFixed(1)+"% "+(flow.imbalance>=0?"nghiêng bid":"nghiêng ask"));
   const good=results.filter(x=>!x.error).length;
+  const b=results.filter(x=>!x.error).reduce((s,x)=>s+x.bull,0),d=results.filter(x=>!x.error).reduce((s,x)=>s+x.bear,0);
+  const confirmed=results.filter(x=>!x.error&&x.bull>=4), bearish=results.filter(x=>!x.error&&x.bear>=4);
   set("advancedStatus","OKX: "+good+"/6 khung · cập nhật "+new Date().toLocaleString("vi-VN"));
+  set("multiConfirm",confirmed.length?"TÍN HIỆU TĂNG ĐỦ 4 YẾU TỐ: "+confirmed.map(x=>x.label).join(", "):"CHƯA XÁC NHẬN ĐÁY — chưa có khung nào đủ 4 yếu tố tăng.");
+  set("multiConfirmDetail","Đồng thuận thô: tăng "+b+" · giảm "+d+". Khung giảm đủ 4 yếu tố: "+(bearish.length?bearish.map(x=>x.label).join(", "):"chưa có")+". Cần kiểm tra chất lượng và tính độc lập của bằng chứng trước quyết định.");
+
   alerts(results,flow);
  }catch(e){set("advancedStatus","Không lấy được dữ liệu nâng cao: "+e.message);set("advancedAlerts","Dữ liệu không truy xuất được; không suy diễn tín hiệu.");}
 }
